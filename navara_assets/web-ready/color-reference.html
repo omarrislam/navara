@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Navara Brand Colors - Quick Reference</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            padding: 2rem;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 3rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #001192;
+        }
+        
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .color-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+        
+        .color-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .color-swatch {
+            height: 120px;
+            width: 100%;
+        }
+        
+        .color-info {
+            padding: 1rem;
+            background: white;
+        }
+        
+        .color-name {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .color-hex {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 0.3rem;
+        }
+        
+        .color-rgb {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .usage {
+            background: #f9f9f9;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 5px;
+            border-left: 4px solid #001192;
+        }
+        
+        .usage-title {
+            font-weight: bold;
+            color: #001192;
+            margin-bottom: 0.5rem;
+        }
+        
+        .usage-list {
+            list-style: none;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        .usage-list li {
+            margin-bottom: 0.3rem;
+        }
+        
+        .usage-list li:before {
+            content: "→ ";
+            color: #06AED5;
+            font-weight: bold;
+        }
+        
+        .copy-btn {
+            background: #06AED5;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        
+        .copy-btn:hover {
+            background: #0598BE;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Navara Brand Colors</h1>
+        
+        <div class="color-grid">
+            <div class="color-card">
+                <div class="color-swatch" style="background: #001192;"></div>
+                <div class="color-info">
+                    <div class="color-name">ELECTRIC ROYAL</div>
+                    <div class="color-hex">#001192</div>
+                    <div class="color-rgb">RGB(0, 17, 146)</div>
+                    <button class="copy-btn" onclick="copyColor('#001192')">Copy Hex</button>
+                </div>
+            </div>
+            
+            <div class="color-card">
+                <div class="color-swatch" style="background: #FB6107;"></div>
+                <div class="color-info">
+                    <div class="color-name">BLAZE ORANGE</div>
+                    <div class="color-hex">#FB6107</div>
+                    <div class="color-rgb">RGB(251, 97, 7)</div>
+                    <button class="copy-btn" onclick="copyColor('#FB6107')">Copy Hex</button>
+                </div>
+            </div>
+            
+            <div class="color-card">
+                <div class="color-swatch" style="background: #06AED5;"></div>
+                <div class="color-info">
+                    <div class="color-name">TURQUOISE SURF</div>
+                    <div class="color-hex">#06AED5</div>
+                    <div class="color-rgb">RGB(6, 174, 213)</div>
+                    <button class="copy-btn" onclick="copyColor('#06AED5')">Copy Hex</button>
+                </div>
+            </div>
+            
+            <div class="color-card">
+                <div class="color-swatch" style="background: #FFFFFF; border: 1px solid #ddd;"></div>
+                <div class="color-info">
+                    <div class="color-name">WHITE</div>
+                    <div class="color-hex">#FFFFFF</div>
+                    <div class="color-rgb">RGB(255, 255, 255)</div>
+                    <button class="copy-btn" onclick="copyColor('#FFFFFF')">Copy Hex</button>
+                </div>
+            </div>
+            
+            <div class="color-card">
+                <div class="color-swatch" style="background: #0C0F0A;"></div>
+                <div class="color-info">
+                    <div class="color-name">ONYX</div>
+                    <div class="color-hex">#0C0F0A</div>
+                    <div class="color-rgb">RGB(12, 15, 10)</div>
+                    <button class="copy-btn" onclick="copyColor('#0C0F0A')">Copy Hex</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="usage">
+            <div class="usage-title">Color Usage Guidelines</div>
+            <ul class="usage-list">
+                <li><strong>#001192 (Electric Royal):</strong> Hero backgrounds, section headers, primary brand elements</li>
+                <li><strong>#FB6107 (Blaze Orange):</strong> Call-to-action buttons, important highlights, urgent elements</li>
+                <li><strong>#06AED5 (Turquoise):</strong> Links, hover states, accents, secondary highlights</li>
+                <li><strong>#FFFFFF (White):</strong> Text on dark backgrounds, card backgrounds, clean sections</li>
+                <li><strong>#0C0F0A (Onyx):</strong> Body text, paragraphs, descriptions on light backgrounds</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        function copyColor(hex) {
+            navigator.clipboard.writeText(hex).then(() => {
+                alert('Copied: ' + hex);
+            });
+        }
+    </script>
+</body>
+</html>
