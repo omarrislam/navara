@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Navara Frontend — Audit Report</title>
+<style>
+  /* ── Reset & Base ───────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue:      #001192;
+    --orange:    #FB6107;
+    --turquoise: #06AED5;
+    --dark:      #0C0F0A;
+    --light:     #F9FAFB;
+    --gray:      #6B7280;
+    --border:    #E5E7EB;
+    --pass:      #059669;
+    --warn:      #D97706;
+    --fail:      #DC2626;
+  }
+  html { font-size: 14px; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--dark);
+    background: #fff;
+    line-height: 1.6;
+  }
+
+  /* ── Print setup ────────────────────────────────────────────── */
+  @media print {
+    html { font-size: 11px; }
+    .page-break { page-break-before: always; }
+    .no-break    { page-break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+
+  /* ── Layout helpers ─────────────────────────────────────────── */
+  .container  { max-width: 960px; margin: 0 auto; padding: 0 2rem; }
+  .grid-2     { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .grid-3     { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+  /* ── Cover page ─────────────────────────────────────────────── */
+  .cover {
+    background: var(--blue);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 40px
+    );
+  }
+  .cover-inner { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; }
+  .cover-tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--turquoise);
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+  }
+  .cover h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 1.5rem;
+  }
+  .cover h1 span { color: var(--orange); }
+  .cover-sub {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.72);
+    max-width: 520px;
+    margin-bottom: 3rem;
+    line-height: 1.7;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .cover-meta-item label {
+    display: block;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--turquoise);
+    margin-bottom: 0.2rem;
+  }
+  .cover-meta-item span {
+    font-size: 0.9rem;
+    color: #fff;
+    font-weight: 500;
+  }
+  .cover-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--orange), var(--turquoise));
+  }
+
+  /* ── Section headers ────────────────────────────────────────── */
+  .doc-section {
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .doc-section:last-child { border-bottom: none; }
+  .section-number {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--turquoise);
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .doc-section h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 0.5rem;
+  }
+  .doc-section > .lead {
+    color: var(--gray);
+    font-size: 0.95rem;
+    max-width: 600px;
+    margin-bottom: 2rem;
+  }
+
+  /* ── Page block ─────────────────────────────────────────────── */
+  .page-block {
+    background: var(--light);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .page-block-header {
+    background: var(--blue);
+    color: #fff;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .page-block-header h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .page-block-header .url {
+    font-size: 0.75rem;
+    color: var(--turquoise);
+    font-family: monospace;
+  }
+  .compliance-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 100px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+  .badge-green  { background: #D1FAE5; color: var(--pass); }
+  .badge-amber  { background: #FEF3C7; color: var(--warn); }
+  .badge-red    { background: #FEE2E2; color: var(--fail); }
+  .badge-blue   { background: #DBEAFE; color: var(--blue); }
+
+  .page-block-body { padding: 1.5rem; }
+  .page-purpose {
+    font-size: 0.9rem;
+    color: var(--gray);
+    background: #fff;
+    border-left: 3px solid var(--turquoise);
+    padding: 0.75rem 1rem;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── Section table ──────────────────────────────────────────── */
+  .section-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin-bottom: 1rem;
+  }
+  .section-table thead tr {
+    background: var(--blue);
+    color: #fff;
+  }
+  .section-table thead th {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .section-table tbody tr { border-bottom: 1px solid var(--border); }
+  .section-table tbody tr:nth-child(even) { background: #fff; }
+  .section-table tbody tr:nth-child(odd)  { background: var(--light); }
+  .section-table tbody td {
+    padding: 0.6rem 0.75rem;
+    vertical-align: top;
+  }
+  .section-table .col-num { width: 2.5rem; color: var(--orange); font-weight: 700; }
+  .section-table .col-name { width: 16%; font-weight: 600; color: var(--blue); }
+  .section-table .col-desc { width: 35%; }
+  .section-table .col-font { width: 22%; }
+  .section-table .col-state { width: 15%; }
+
+  .font-tag {
+    display: inline-block;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    margin: 0.1rem;
+    font-family: monospace;
+  }
+  .font-tag.orange  { background: var(--orange); }
+  .font-tag.teal    { background: var(--turquoise); }
+  .font-tag.gray    { background: var(--gray); }
+
+  .state-live    { color: var(--pass); font-weight: 600; }
+  .state-partial { color: var(--warn); font-weight: 600; }
+  .state-missing { color: var(--fail); font-weight: 600; }
+
+  /* ── Notes / callout ────────────────────────────────────────── */
+  .note {
+    font-size: 0.8rem;
+    color: var(--gray);
+    border-top: 1px dashed var(--border);
+    padding-top: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .callout {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 0.85rem;
+    margin: 0.75rem 0;
+  }
+  .callout-warn   { background: #FEF9EC; border-left: 3px solid var(--warn); }
+  .callout-info   { background: #EFF6FF; border-left: 3px solid var(--blue); }
+  .callout-green  { background: #ECFDF5; border-left: 3px solid var(--pass); }
+  .callout p { margin: 0; }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+
+  /* ── Compliance matrix ──────────────────────────────────────── */
+  .compliance-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .compliance-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.82rem;
+  }
+  .compliance-item .icon {
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .compliance-item .text strong {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--dark);
+    margin-bottom: 0.1rem;
+  }
+  .compliance-item .text span { color: var(--gray); font-size: 0.75rem; }
+
+  /* ── Progress bar ───────────────────────────────────────────── */
+  .progress-wrap {
+    background: var(--border);
+    border-radius: 100px;
+    height: 8px;
+    overflow: hidden;
+    margin: 0.4rem 0;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--blue), var(--turquoise));
+  }
+
+  /* ── Missing + Enhancements ─────────────────────────────────── */
+  .item-list { list-style: none; padding: 0; margin: 0; }
+  .item-list li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .item-list li:last-child { border-bottom: none; }
+  .item-list .bullet {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .bullet-p1  { background: #FEE2E2; color: var(--fail); }
+  .bullet-p2  { background: #FEF3C7; color: var(--warn); }
+  .bullet-p3  { background: #D1FAE5; color: var(--pass); }
+  .bullet-enh { background: #EDE9FE; color: #7C3AED; }
+  .item-list .content strong {
+    display: block;
+    color: var(--dark);
+    margin-bottom: 0.15rem;
+  }
+  .item-list .content span { color: var(--gray); }
+
+  /* ── Dashboard section ──────────────────────────────────────── */
+  .dash-layout {
+    background: #F0F4FF;
+    border: 1px solid #C7D2FE;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .dash-layout h4 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+  .dash-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .dash-nav-item {
+    background: #fff;
+    border: 1px solid #C7D2FE;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--blue);
+    font-weight: 500;
+  }
+  .dash-nav-item.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+  .dash-panel {
+    background: #fff;
+    border: 1px solid #C7D2FE;
+    border-radius: 8px;
+    padding: 1rem;
+  }
+  .dash-panel h5 {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .dash-stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .dash-stat {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+  .dash-stat .num {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--blue);
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+  .dash-stat .lbl {
+    font-size: 0.68rem;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .dash-module {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dash-module .mod-info strong {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--dark);
+  }
+  .dash-module .mod-info span {
+    font-size: 0.72rem;
+    color: var(--gray);
+  }
+  .dash-module .mod-actions {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .dash-btn {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .dash-btn-edit   { border-color: var(--blue); color: var(--blue); background: #EFF6FF; }
+  .dash-btn-del    { border-color: var(--fail); color: var(--fail); background: #FEF2F2; }
+  .dash-btn-add {
+    border-color: var(--pass);
+    color: var(--pass);
+    background: #ECFDF5;
+    font-size: 0.72rem;
+    padding: 0.3rem 0.8rem;
+  }
+  .dash-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .dash-input-mock {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+  .dash-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+  .dash-table thead tr { background: var(--light); }
+  .dash-table th {
+    padding: 0.5rem 0.6rem;
+    text-align: left;
+    font-weight: 700;
+    color: var(--gray);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  .dash-table td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--dark);
+  }
+  .dash-table tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 100px;
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
+  .pill-new   { background: #D1FAE5; color: var(--pass); }
+  .pill-read  { background: #E0E7FF; color: #4338CA; }
+  .pill-done  { background: #F3F4F6; color: var(--gray); }
+
+  /* ── Design system box ──────────────────────────────────────── */
+  .ds-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .ds-swatch {
+    border-radius: 8px;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .ds-swatch .swatch-hex { font-family: monospace; display: block; margin-top: 0.2rem; }
+
+  /* ── TOC ─────────────────────────────────────────────────────── */
+  .toc { padding: 2rem 0; }
+  .toc-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dotted var(--border);
+    font-size: 0.88rem;
+  }
+  .toc-num   { color: var(--orange); font-weight: 700; min-width: 1.5rem; }
+  .toc-title { flex: 1; color: var(--dark); }
+  .toc-page  { color: var(--gray); font-size: 0.78rem; }
+
+  /* ── Utilities ───────────────────────────────────────────────── */
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .mt-3 { margin-top: 1.5rem; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+  small { font-size: 0.75rem; color: var(--gray); }
+  h4.sub { font-size: 0.9rem; color: var(--blue); margin: 1.25rem 0 0.5rem; font-weight: 700; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .tag {
+    display: inline-block;
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.72rem;
+    color: var(--gray);
+    margin: 0.1rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     COVER
+═══════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-inner">
+    <p class="cover-tag">Internal Technical Document</p>
+    <h1>Navara Frontend<br><span>Audit Report</span></h1>
+    <p class="cover-sub">
+      A complete page-by-page breakdown of the website — sections, typography,
+      design-system compliance, placeholder inventory, and a future dashboard concept.
+    </p>
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <label>Project</label>
+        <span>Navara — Integrated Growth Marketing</span>
+      </div>
+      <div class="cover-meta-item">
+        <label>Stack</label>
+        <span>React 18 · Vite 8 · Tailwind CSS v4 · Framer Motion</span>
+      </div>
+      <div class="cover-meta-item">
+        <label>Document Date</label>
+        <span>April 2026</span>
+      </div>
+      <div class="cover-meta-item">
+        <label>Status</label>
+        <span>MVP Complete — Awaiting Real Content</span>
+      </div>
+    </div>
+  </div>
+  <div class="cover-bar"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="toc">
+    <div class="section-number">Document Map</div>
+    <h2 style="font-size:1.8rem;font-weight:800;color:var(--blue);margin-bottom:1.5rem;">Table of Contents</h2>
+    <div class="toc-item"><span class="toc-num">01</span><span class="toc-title">Design System — Fonts, Colours & Tokens</span></div>
+    <div class="toc-item"><span class="toc-num">02</span><span class="toc-title">Page Breakdown — Home (/)</span></div>
+    <div class="toc-item"><span class="toc-num">03</span><span class="toc-title">Page Breakdown — Services (/services)</span></div>
+    <div class="toc-item"><span class="toc-num">04</span><span class="toc-title">Page Breakdown — Industries (/industries)</span></div>
+    <div class="toc-item"><span class="toc-num">05</span><span class="toc-title">Page Breakdown — About (/about)</span></div>
+    <div class="toc-item"><span class="toc-num">06</span><span class="toc-title">Page Breakdown — How We Work (/how-we-work)</span></div>
+    <div class="toc-item"><span class="toc-num">07</span><span class="toc-title">Page Breakdown — Contact (/contact)</span></div>
+    <div class="toc-item"><span class="toc-num">08</span><span class="toc-title">Overall Requirements Compliance</span></div>
+    <div class="toc-item"><span class="toc-num">09</span><span class="toc-title">What Is Still Missing</span></div>
+    <div class="toc-item"><span class="toc-num">10</span><span class="toc-title">Recommended Future Enhancements</span></div>
+    <div class="toc-item"><span class="toc-num">11</span><span class="toc-title">Dashboard Concept — If We Were to Build One</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     01 — DESIGN SYSTEM
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 01</div>
+    <h2>Design System — Fonts, Colours &amp; Tokens</h2>
+    <p class="lead">All visual decisions are centralised in <code>globals.css</code> and Tailwind's <code>@theme</code> block. No raw hex values appear in JSX — only design tokens.</p>
+
+    <h4 class="sub">Typography</h4>
+    <table class="section-table">
+      <thead>
+        <tr>
+          <th>Font Family</th>
+          <th>Weights Available</th>
+          <th>Used For</th>
+          <th>Source File</th>
+          <th>Format</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Glancyr</strong></td>
+          <td>Variable — 100 to 900 (single file)</td>
+          <td>All headings (h1–h3), navigation labels, button text, step numbers</td>
+          <td>Glancyr Variable-VF.ttf</td>
+          <td>TrueType Variable</td>
+        </tr>
+        <tr>
+          <td><strong>Sherika</strong></td>
+          <td>Light 300, Regular 400, Medium 500, Bold 700</td>
+          <td>All body copy, paragraphs, captions, form labels, nav sub-text</td>
+          <td>4 × Sherika-*.ttf</td>
+          <td>TrueType (static)</td>
+        </tr>
+        <tr>
+          <td><strong>Sherika-Arabic</strong></td>
+          <td>System fallback (Noto Sans Arabic)</td>
+          <td>Arabic glyphs (U+0600-06FF) when Sherika lacks coverage</td>
+          <td>Local system font</td>
+          <td>CSS @font-face local()</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info mt-2">
+      <p><strong>How typography tokens map to Tailwind classes</strong><br>
+      <code>font-glancyr</code> → Glancyr variable font &nbsp;|&nbsp; <code>font-sherika</code> → Sherika family &nbsp;|&nbsp;
+      <code>font-bold</code> triggers weight 700 &nbsp;|&nbsp; <code>font-semibold</code> triggers weight 600 — both resolved by the variable font automatically.</p>
+    </div>
+
+    <h4 class="sub" style="margin-top:1.5rem;">Colour Tokens</h4>
+    <div class="ds-row">
+      <div class="ds-swatch" style="background:#001192;color:#fff;">
+        navara-blue<span class="swatch-hex">#001192</span>
+        <small style="display:block;margin-top:4px;color:rgba(255,255,255,0.6);font-weight:400">Primary bg, headings</small>
+      </div>
+      <div class="ds-swatch" style="background:#FB6107;color:#fff;">
+        navara-orange<span class="swatch-hex">#FB6107</span>
+        <small style="display:block;margin-top:4px;color:rgba(255,255,255,0.7);font-weight:400">CTAs, step numbers</small>
+      </div>
+      <div class="ds-swatch" style="background:#06AED5;color:#fff;">
+        navara-turquoise<span class="swatch-hex">#06AED5</span>
+        <small style="display:block;margin-top:4px;color:rgba(255,255,255,0.7);font-weight:400">Icons, accents, progress</small>
+      </div>
+      <div class="ds-swatch" style="background:#0C0F0A;color:#fff;">
+        navara-dark<span class="swatch-hex">#0C0F0A</span>
+        <small style="display:block;margin-top:4px;color:rgba(255,255,255,0.5);font-weight:400">Footer background</small>
+      </div>
+      <div class="ds-swatch" style="background:#F9FAFB;color:#374151;border:1px solid #E5E7EB;">
+        navara-light<span class="swatch-hex">#F9FAFB</span>
+        <small style="display:block;margin-top:4px;color:#6B7280;font-weight:400">Alternating sections</small>
+      </div>
+    </div>
+
+    <h4 class="sub">Section Variants (used site-wide)</h4>
+    <table class="section-table">
+      <thead><tr><th>Variant Name</th><th>Background</th><th>Typical Use</th></tr></thead>
+      <tbody>
+        <tr><td><code>white</code></td><td>#FFFFFF</td><td>Primary content sections — service blocks, FAQ, case studies</td></tr>
+        <tr><td><code>light</code></td><td>#F9FAFB (navara-light)</td><td>Alternating sections — creates visual rhythm without colour shock</td></tr>
+        <tr><td><code>blue</code></td><td>#001192 (navara-blue)</td><td>High-impact sections — Why Navara, closing notes</td></tr>
+        <tr><td><code>gradient</code></td><td>135° #001192 → #06AED5</td><td>Page hero sections (all inner pages)</td></tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub">Global Animations</h4>
+    <table class="section-table">
+      <thead><tr><th>Component / Class</th><th>What it does</th><th>Reduced-motion behaviour</th></tr></thead>
+      <tbody>
+        <tr><td><code>FadeUp</code> wrapper</td><td>opacity 0→1 + y 30px→0 on viewport enter, 0.6s easeOut</td><td>Instantly shows content (no motion)</td></tr>
+        <tr><td><code>.wave-pattern</code></td><td>8s ease-in-out translateX drift on hero background images</td><td>Animation disabled, static at opacity 0.10</td></tr>
+        <tr><td>ProcessStep connectors</td><td>Sequential delay (0.2s per step) slide-in on scroll</td><td>Instant appear</td></tr>
+        <tr><td>Navbar progress bar</td><td>scaleX 0→1 as page scrolls, turquoise, 2px</td><td>Hidden entirely</td></tr>
+        <tr><td>Page transitions</td><td>AnimatePresence mode="wait" opacity+y on route change</td><td>Inherited from FadeUp guard</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     02 — HOME PAGE
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 02</div>
+    <h2>Home Page</h2>
+    <p class="lead">The primary landing page and the most critical conversion surface. Visitors arrive here first — it must answer "who you are", "what you do", and "why choose you" before the fold.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>Home</h3>
+          <span class="url">/ (root)</span>
+        </div>
+        <span class="compliance-badge badge-amber">7 / 10 sections live</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          The homepage serves as Navara's primary brand introduction and conversion entry point. It sequences the visitor's understanding: <em>who we are → what we do → why us → proof → contact</em>. It also anchors the FAQ and enables navigation to all other pages.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-name">Section</th>
+              <th class="col-desc">What It Is &amp; Does</th>
+              <th class="col-font">Typography</th>
+              <th class="col-state">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Full-viewport dark blue section. Eyebrow label in turquoise, H1 headline, body paragraph, two CTA buttons (Book a Call + WhatsApp), and a subtle support line. Background has two layers: <em>wave_pattern_01.png</em> at 12% soft-light blend, and the architectural brand photo fading in from the right at 18% opacity on desktop.</td>
+              <td>
+                <span class="font-tag">Glancyr Bold</span> H1<br>
+                <span class="font-tag teal">Sherika Medium</span> eyebrow<br>
+                <span class="font-tag gray">Sherika Regular</span> body
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Trust Strip</td>
+              <td>A credibility anchor positioned directly below the hero. Contains: (1) a heading line, (2) four turquoise-outlined "proof chips" (Egypt &amp; KSA Focus, Integrated Growth Model, Premium Experience, Structured Delivery), (3) a row of 5 grey boxes where client logos will go, (4) three grey boxes for Google Ads / Meta / Snapchat partner badges.</td>
+              <td>
+                <span class="font-tag gray">Sherika Regular</span> heading<br>
+                <span class="font-tag">Glancyr</span> chip labels
+              </td>
+              <td class="state-partial">⚠ Partial</td>
+            </tr>
+            <tr>
+              <td class="col-num">03</td>
+              <td class="col-name">Who We Help</td>
+              <td>Light background section. H2 headline + body paragraph explaining the target client profile. Six animated pill-shaped industry chips (Medical, E-commerce, Service Businesses, Multi-Branch, Real Estate, Automotive) — each links to /industries. Chips animate staggered left-to-right on scroll enter, fill on hover.</td>
+              <td>
+                <span class="font-tag">Glancyr SemiBold</span> H2<br>
+                <span class="font-tag gray">Sherika Regular</span> body + chips
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">04</td>
+              <td class="col-name">Services Snapshot</td>
+              <td>White section. H2 + subheading. Five ServiceCards in a 3+2 grid layout — each card has a turquoise icon (28px), a bold heading, and a description paragraph. Bottom: "Explore Our Services" outline link with arrow to /services. Cards animate FadeUp staggered on scroll.</td>
+              <td>
+                <span class="font-tag">Glancyr SemiBold</span> H2, card titles<br>
+                <span class="font-tag gray">Sherika Regular</span> card body
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">05</td>
+              <td class="col-name">Why Navara</td>
+              <td>Blue background section. H2 headline (white), followed by 5 numbered rows. Each row: a large two-digit orange number (01–05), a bold white sub-heading, and a white/70 body line. Items animate sequentially left-to-right with 0.2s stagger on scroll.</td>
+              <td>
+                <span class="font-tag">Glancyr Bold</span> numbers (clamped 2–2.5rem)<br>
+                <span class="font-tag">Glancyr SemiBold</span> point titles<br>
+                <span class="font-tag gray">Sherika Regular</span> point body
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">06</td>
+              <td class="col-name">How We Work Summary</td>
+              <td>Light section. H2 headline. Five ProcessStep components in a responsive 5-column grid on desktop, stacked on mobile. Each step: large orange number, title, body, and a turquoise connector line (hidden on mobile, last step has no connector). "See How We Work" text link with arrow to /how-we-work.</td>
+              <td>
+                <span class="font-tag orange">Glancyr Bold</span> step numbers<br>
+                <span class="font-tag">Glancyr SemiBold</span> step titles<br>
+                <span class="font-tag gray">Sherika Regular</span> step body
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">07</td>
+              <td class="col-name">Case Studies / Proof</td>
+              <td>White section. H2 + intro paragraph. Three dashed-border placeholder cards reading "Case study coming soon" with grey metadata format [Client · Industry · Challenge · Outcome]. Below: a disabled grey "View Selected Work" button (intentionally inactive, labelled coming soon).</td>
+              <td>
+                <span class="font-tag">Glancyr SemiBold</span> H2<br>
+                <span class="font-tag gray">Sherika Regular italic</span> placeholder text
+              </td>
+              <td class="state-missing">✗ Placeholder</td>
+            </tr>
+            <tr>
+              <td class="col-num">08</td>
+              <td class="col-name">Testimonials</td>
+              <td>Light section. H2 headline. Three TestimonialCard components in a 3-column grid. Each card: a large turquoise quote mark, five orange filled stars, italic grey "Client testimonial coming soon" text, a horizontal divider, and a placeholder attribution line.</td>
+              <td>
+                <span class="font-tag">Glancyr</span> quote mark<br>
+                <span class="font-tag gray">Sherika Regular italic</span> quote text
+              </td>
+              <td class="state-missing">✗ Placeholder</td>
+            </tr>
+            <tr>
+              <td class="col-num">09</td>
+              <td class="col-name">FAQ</td>
+              <td>White section, anchored at <code>#faq</code>. H2 headline. Seven accordion items using FAQAccordion component. Each item: question button with turquoise ChevronDown, answer panel that expands/collapses with Framer Motion layout animation. Single-open logic. Full keyboard support (Enter/Space, arrow keys). All 7 questions are real Navara FAQ content.</td>
+              <td>
+                <span class="font-tag">Glancyr SemiBold</span> questions<br>
+                <span class="font-tag gray">Sherika Regular</span> answers
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">10</td>
+              <td class="col-name">CTA Banner</td>
+              <td>Full-width gradient section (blue → turquoise). Heading from i18n key. Two buttons: primary "Book a Call" (links to BOOKING_URL) and WhatsApp (links to WHATSAPP_URL). Both buttons are FadeUp animated.</td>
+              <td>
+                <span class="font-tag">Glancyr SemiBold</span> heading<br>
+                <span class="font-tag">Glancyr SemiBold</span> button labels
+              </td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-warn mt-2">
+          <p><strong>Note: StatCounter component is built but unused</strong><br>
+          A fully functional animated count-up component (<code>StatCounter.jsx</code>) was built that animates numbers on scroll (e.g. "120+ clients", "3 markets"). It currently has no placement on any page. A dedicated stats strip between the Trust Strip (§2) and Who We Help (§3) would be the natural location.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     03 — SERVICES
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 03</div>
+    <h2>Services Page</h2>
+    <p class="lead">Communicates the full depth of Navara's offering without revealing pricing or package tiers. Every service is explained by business need, not by a product name.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>Services</h3>
+          <span class="url">/services</span>
+        </div>
+        <span class="compliance-badge badge-green">Fully Live</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          Designed to inform prospective clients what Navara actually delivers. The page avoids pricing, tiers, and package names by design — per the project's hard constraint. The CTA band at the bottom drives towards booking, not towards a pricing table.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr><th class="col-num">#</th><th class="col-name">Section</th><th class="col-desc">What It Is &amp; Does</th><th class="col-font">Typography</th><th class="col-state">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Gradient background (blue → turquoise). Centred H1 and body paragraph. Same PageWrapper fade-in animation as all inner pages.</td>
+              <td><span class="font-tag">Glancyr Bold</span> H1<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Core Services</td>
+              <td>White section. Six service blocks in alternating left/right layout on desktop (icon left, text right — then icon right, text left). Each block: a 64×64 turquoise-icon card, an H2 title, a description paragraph, and a turquoise "includes" line listing what the service covers. No pricing. No tiers.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> service H2s (clamped 1.3–1.8rem)<br><span class="font-tag gray">Sherika Regular</span> body<br><span class="font-tag teal">Sherika Medium</span> includes line</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">03</td>
+              <td class="col-name">Service Philosophy</td>
+              <td>Light section. A single centred italic paragraph describing Navara's philosophy around service structure. No heading. Purely editorial. Designed to add brand voice before the CTA.</td>
+              <td><span class="font-tag gray">Sherika Regular italic</span> note text</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">04</td>
+              <td class="col-name">Orange CTA Band</td>
+              <td>Full navara-orange background. H2 heading in white. Two buttons: secondary (white outline "Book a Call") and WhatsApp (green). The orange wave pattern (wave_pattern_02.png) is overlaid at 18% opacity with overlay blend mode and the same 8s drift animation as the blue hero — matching the visual language established on the Home hero.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2<br><span class="font-tag">Glancyr SemiBold</span> button labels</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     04 — INDUSTRIES
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 04</div>
+    <h2>Industries Page</h2>
+    <p class="lead">Shows prospective clients in each vertical that Navara understands their specific context. All 7 cards use real industry-specific descriptions, not generic copy.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>Industries</h3>
+          <span class="url">/industries</span>
+        </div>
+        <span class="compliance-badge badge-green">Fully Live</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          Positions Navara as a specialist, not a generalist. Each industry card demonstrates domain-specific language to build trust with decision-makers in that vertical. The Market Focus section reinforces Egypt + KSA geographical specificity.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr><th class="col-num">#</th><th class="col-name">Section</th><th class="col-desc">What It Is &amp; Does</th><th class="col-font">Typography</th><th class="col-state">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Gradient background. Centred H1 and body paragraph. Page transition animation via PageWrapper.</td>
+              <td><span class="font-tag">Glancyr Bold</span> H1<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Industry Cards Grid</td>
+              <td>White section. Seven IndustryCards in a 3-column grid (2 on tablet, 1 on mobile). Each card: a turquoise icon (28px) that animates to orange on hover, an H3 title, and a description specific to that industry. Cards lift on hover (translateY -8px, shadow-xl). Icons: Healthcare (Heart), E-commerce (ShoppingCart), Service Businesses (RefreshCw), Multi-Branch (Building2), Real Estate (Car), Automotive (Store), Franchises (GitBranch). All FadeUp staggered.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> card H3s<br><span class="font-tag gray">Sherika Regular</span> card body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">03</td>
+              <td class="col-name">Market Focus</td>
+              <td>Light section. H2 heading. Two cards side-by-side — Egypt and KSA — each with a white background, turquoise top border, title, and a positioning paragraph explaining Navara's approach in that market.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2 + card titles<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">04</td>
+              <td class="col-name">CTA Banner</td>
+              <td>Gradient CTABanner component (shared). Industry-specific heading key. Book a Call + WhatsApp buttons.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> heading + buttons</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     05 — ABOUT
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 05</div>
+    <h2>About Page</h2>
+    <p class="lead">The brand story page. It answers "who is Navara", "what do you stand for", and "why should I trust you" in depth. The most content-dense page after Home.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>About</h3>
+          <span class="url">/about</span>
+        </div>
+        <span class="compliance-badge badge-green">Fully Live</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          Builds trust through brand narrative, mission clarity, and geographic focus. Reuses the "Why Navara" section from the Home page for consistency without duplication. The <em>brand-silk.png</em> image (blue metallic texture) is the visual focal point in the Our Story section.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr><th class="col-num">#</th><th class="col-name">Section</th><th class="col-desc">What It Is &amp; Does</th><th class="col-font">Typography</th><th class="col-state">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Gradient background with extra vertical padding (py-32). Centred H1 and body paragraph. PageWrapper transition.</td>
+              <td><span class="font-tag">Glancyr Bold</span> H1<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Our Story</td>
+              <td>White section. Two-column layout on desktop — left column: H2 heading + story paragraph. Right column: the <em>brand-silk.png</em> image (blue metallic wave texture, 2.4MB, renders as object-cover in a rounded h-64/h-80 container). Both columns use FadeUp with the right column having a 0.15s delay for a subtle sequential feel.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2<br><span class="font-tag gray">Sherika Regular</span> story body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">03</td>
+              <td class="col-name">Mission &amp; Vision</td>
+              <td>Light section. Two side-by-side white cards with turquoise top border. Mission card: orange Target icon (32px), H3, paragraph. Vision card: turquoise Eye icon (32px), H3, paragraph. Shadow-sm elevation. Both FadeUp staggered.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> card H3s<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">04</td>
+              <td class="col-name">Why Navara</td>
+              <td>Blue section — identical component reuse from Home §5. Same 5 numbered points with orange numbers, white headings, and white/70 body text. Consistent brand messaging across pages without duplicating code.</td>
+              <td><span class="font-tag orange">Glancyr Bold</span> numbers<br><span class="font-tag">Glancyr SemiBold</span> titles<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">05</td>
+              <td class="col-name">Our Approach</td>
+              <td>White section. H2 heading. Five approach pillars in a 3-column grid (2 on tablet, 1 on mobile). Each pillar: a turquoise icon (24px) + title H3 + body paragraph. Pillars: Strategic Alignment, Timeline Discipline, Scope Clarity, Quality Control, Partnership Mindset.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2 + pillar H3s<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">06</td>
+              <td class="col-name">Markets We Serve</td>
+              <td>Light section. H2. Two market cards (Egypt + KSA) with turquoise top borders — identical structure to the Industries market focus section. Reinforces geographic positioning.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2 + card titles<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">07</td>
+              <td class="col-name">CTA Banner</td>
+              <td>Gradient CTABanner component with About-specific heading key. Book a Call + WhatsApp buttons.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> heading + buttons</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     06 — HOW WE WORK
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 06</div>
+    <h2>How We Work Page</h2>
+    <p class="lead">Reduces sales friction by showing exactly what the engagement process looks like. Converts anxiety about "what happens after I contact them" into clarity.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>How We Work</h3>
+          <span class="url">/how-we-work</span>
+        </div>
+        <span class="compliance-badge badge-green">Fully Live</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          Explains the 5-step engagement model: Discovery → Recommendation → Planning → Execution → Reporting. The process section is the most visually engineered part of the site — step numbers, connector lines, staggered animations, and responsive layout collapse all work together.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr><th class="col-num">#</th><th class="col-name">Section</th><th class="col-desc">What It Is &amp; Does</th><th class="col-font">Typography</th><th class="col-state">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Navy blue background (<code>bg-navara-blue</code>, not gradient) with <em>wave_pattern_01.png</em> overlaid at 12% soft-light blend and 8s drift animation — same treatment as the Home hero. Centred H1 and body. Minimum height 50vh with py-32 padding.</td>
+              <td><span class="font-tag">Glancyr Bold</span> H1<br><span class="font-tag gray">Sherika Regular</span> body (white/80)</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Five-Step Process</td>
+              <td>White section. H2 heading centred. A responsive grid of 5 ProcessStep components — 5 columns on desktop, 3 on tablet, 1 on mobile. Each step: large orange step number (clamped 2–3rem), turquoise connector line between steps (hidden on mobile, absent on last step), H3 title, body paragraph. Steps animate in sequentially (0.2s delay per step) as they enter the viewport. Connector line RTL-aware (flips direction in Arabic mode).</td>
+              <td><span class="font-tag orange">Glancyr Bold</span> numbers<br><span class="font-tag">Glancyr SemiBold</span> step titles<br><span class="font-tag gray">Sherika Regular</span> step body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">03</td>
+              <td class="col-name">Client Benefits</td>
+              <td>Light section. H2 heading. Three benefit cards in a 3-column grid: Clarity (Eye icon), Accountability (CheckSquare icon), Quality Control (Shield icon). Each: icon in a light blue rounded square, H3 title, body paragraph. All turquoise icons, centered layout.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> H2 + card H3s<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">04</td>
+              <td class="col-name">Closing Note</td>
+              <td>Blue section. A single centred editorial paragraph in white — Navara's brand voice closing statement. No heading, no buttons. Pure narrative weight before the CTA. Medium font weight, clamped 1.1–1.5rem.</td>
+              <td><span class="font-tag">Glancyr Medium</span> (font-medium, white)</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">05</td>
+              <td class="col-name">CTA Banner</td>
+              <td>Gradient CTABanner component with HowWeWork-specific heading key. Book a Call + WhatsApp buttons.</td>
+              <td><span class="font-tag">Glancyr SemiBold</span> heading + buttons</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     07 — CONTACT
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 07</div>
+    <h2>Contact Page</h2>
+    <p class="lead">The primary lead capture page. A full 10-field inquiry form connected to Formspree, with inline validation, loading state, and success/error feedback — no page reload.</p>
+
+    <div class="page-block">
+      <div class="page-block-header">
+        <div>
+          <h3>Contact</h3>
+          <span class="url">/contact</span>
+        </div>
+        <span class="compliance-badge badge-amber">Live — Awaiting Env Vars</span>
+      </div>
+      <div class="page-block-body">
+        <p class="page-purpose">
+          Converts interested visitors into qualified inquiries. The form collects enough information to skip the generic "tell me about yourself" first call — Navara already knows the market, industry, goal, services of interest, and budget range before picking up the phone.
+        </p>
+
+        <table class="section-table">
+          <thead>
+            <tr><th class="col-num">#</th><th class="col-name">Section</th><th class="col-desc">What It Is &amp; Does</th><th class="col-font">Typography</th><th class="col-state">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-num">01</td>
+              <td class="col-name">Hero</td>
+              <td>Gradient background with py-28. Centred H1, body paragraph, and two CTA buttons (Book a Call + WhatsApp) for visitors who prefer not to fill a form. These CTAs are visible from the first frame.</td>
+              <td><span class="font-tag">Glancyr Bold</span> H1<br><span class="font-tag gray">Sherika Regular</span> body</td>
+              <td class="state-live">✓ Live</td>
+            </tr>
+            <tr>
+              <td class="col-num">02</td>
+              <td class="col-name">Contact Split Layout</td>
+              <td>
+                Light section. Two-column layout on desktop.<br><br>
+                <strong>Left column — contact info:</strong> Four info cards (Email icon, WhatsApp icon with phone number, MapPin for offices, Clock for hours). Below: social links for LinkedIn and Instagram. Below that: a "What to expect" note setting expectations for response time.<br><br>
+                <strong>Right column — inquiry form:</strong> React Hook Form + Formspree. 10 fields:
+                <ol style="margin:0.5rem 0 0.5rem 1.2rem;font-size:0.82rem;line-height:1.8;">
+                  <li>Full Name (text, required)</li>
+                  <li>Business / Company Name (text, required)</li>
+                  <li>Market (dropdown: Egypt, KSA, Both, Other — required)</li>
+                  <li>Industry (dropdown: 8 options)</li>
+                  <li>Services of Interest (checkboxes: 6 options)</li>
+                  <li>Primary Goal (dropdown: 5 options)</li>
+                  <li>Monthly Budget Range (dropdown: 5 ranges)</li>
+                  <li>WhatsApp Number (tel, required)</li>
+                  <li>Email Address (email)</li>
+                  <li>Brief Note (textarea)</li>
+                </ol>
+                Submit button full-width orange with "Submitting…" loading state. Inline success message hides the form. Inline error message with role="alert". All fields have htmlFor/id pairs and aria attributes.
+              </td>
+              <td><span class="font-tag">Glancyr SemiBold</span> info headings<br><span class="font-tag gray">Sherika Regular</span> info body + labels<br><span class="font-tag">Glancyr SemiBold</span> submit button</td>
+              <td class="state-partial">⚠ Awaiting VITE_FORMSPREE_FORM_ID</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-warn mt-2">
+          <p><strong>Action required before go-live</strong><br>
+          The form currently submits to <code>https://formspree.io/f/xyzabcde</code> (placeholder). Create a Formspree account, set up a form, and add the real ID to <code>frontend/.env</code> as <code>VITE_FORMSPREE_FORM_ID=your_real_id</code>. Also set <code>VITE_BOOKING_URL</code> (Calendly/Cal.com link) and <code>VITE_WHATSAPP_URL</code> (full number with country code).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     08 — COMPLIANCE
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 08</div>
+    <h2>Overall Requirements Compliance</h2>
+    <p class="lead">Measured against the original <code>specs/001-navara-frontend/spec.md</code> — 5 user stories, 15 functional requirements, and the 5 constitution principles.</p>
+
+    <h4 class="sub">Compliance by User Story</h4>
+    <table class="section-table">
+      <thead>
+        <tr><th>User Story</th><th>Priority</th><th>Status</th><th>Compliance</th><th>Gap</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>US1</strong> — Visitor discovers Navara via Home page</td>
+          <td>P1 (MVP)</td>
+          <td class="state-partial">⚠ Partial</td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:70%"></div></div>
+            <small>70%</small>
+          </td>
+          <td>Case studies and testimonials are placeholders. StatCounter not placed.</td>
+        </tr>
+        <tr>
+          <td><strong>US2</strong> — Visitor explores Services, Industries, About</td>
+          <td>P2</td>
+          <td class="state-live">✓ Complete</td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:100%"></div></div>
+            <small>100%</small>
+          </td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td><strong>US3</strong> — Visitor understands the working process</td>
+          <td>P3</td>
+          <td class="state-live">✓ Complete</td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:100%"></div></div>
+            <small>100%</small>
+          </td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td><strong>US4</strong> — Visitor submits a contact inquiry</td>
+          <td>P2</td>
+          <td class="state-partial">⚠ Partial</td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:85%"></div></div>
+            <small>85%</small>
+          </td>
+          <td>Form built &amp; validated — blocked on VITE_FORMSPREE_FORM_ID env var.</td>
+        </tr>
+        <tr>
+          <td><strong>US5</strong> — Arabic-speaking visitor uses site in Arabic</td>
+          <td>P3</td>
+          <td class="state-partial">⚠ Partial</td>
+          <td>
+            <div class="progress-wrap"><div class="progress-fill" style="width:90%"></div></div>
+            <small>90%</small>
+          </td>
+          <td>Full Arabic translations in place. RTL layout fixes applied. Manual browser testing at 3 breakpoints not yet documented.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 class="sub" style="margin-top:1.5rem;">Constitution Principles Compliance</h4>
+    <div class="compliance-grid">
+      <div class="compliance-item">
+        <span class="icon">✅</span>
+        <div class="text">
+          <strong>Design System Fidelity</strong>
+          <span>All colours via Tailwind tokens. No raw hex in JSX. Both fonts wired and serving from @font-face. All spacing uses Tailwind scale.</span>
+        </div>
+      </div>
+      <div class="compliance-item">
+        <span class="icon">✅</span>
+        <div class="text">
+          <strong>Component-First Architecture</strong>
+          <span>14 reusable components. Pages compose components — no inline component definitions except the local PageWrapper pattern. Clean import structure.</span>
+        </div>
+      </div>
+      <div class="compliance-item">
+        <span class="icon">✅</span>
+        <div class="text">
+          <strong>Animation Discipline</strong>
+          <span>All animation via Framer Motion. useReducedMotion checked in every animated component. No CSS transitions on large layout shifts.</span>
+        </div>
+      </div>
+      <div class="compliance-item">
+        <span class="icon">✅</span>
+        <div class="text">
+          <strong>Frontend-Only Scope</strong>
+          <span>Zero backend dependencies for current feature set. Contact form delegates to Formspree. No server-side rendering. Pure SPA.</span>
+        </div>
+      </div>
+      <div class="compliance-item">
+        <span class="icon">✅</span>
+        <div class="text">
+          <strong>Bilingual-First</strong>
+          <span>100% of user-facing strings in i18n JSON. Arabic translations complete. document.dir + document.lang set on language toggle. CSS logical properties used where needed.</span>
+        </div>
+      </div>
+      <div class="compliance-item">
+        <span class="icon">⚠️</span>
+        <div class="text">
+          <strong>No Pricing / No Package Names</strong>
+          <span>Verified clean — grep across all JSX and JSON finds zero pricing words, currency symbols, or package names. Hard constraint fully respected.</span>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="sub">Technical Delivery Checklist</h4>
+    <div class="compliance-grid">
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Build passes (npm run build)</strong><span>Zero errors. All assets bundled with content hashes.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Lint passes (npm run lint)</strong><span>Zero ESLint errors. eslint-plugin-react + react-hooks configured.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Route-level code splitting</strong><span>All 6 pages via React.lazy + Suspense. Separate JS chunks per page.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>SEO meta per page</strong><span>React Helmet Async with title, description, og:title, og:description, canonical URL on all 6 pages.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Scroll-to-top on navigation</strong><span>ScrollToTop component fires on every pathname change. Hash links excluded.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Sticky nav + scroll progress</strong><span>Navbar is sticky top-0. Turquoise scaleX progress bar at bottom of nav.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Floating Book a Call CTA</strong><span>Appears after 400px scroll, hides near footer, RTL-aware position.</span></div></div>
+      <div class="compliance-item"><span class="icon">✅</span><div class="text"><strong>Fonts active</strong><span>Glancyr variable (TTF) + Sherika 4-weight family serving from src/assets/fonts/.</span></div></div>
+      <div class="compliance-item"><span class="icon">⚠️</span><div class="text"><strong>Env vars populated</strong><span>VITE_FORMSPREE_FORM_ID, VITE_BOOKING_URL, VITE_WHATSAPP_URL are placeholders in .env.</span></div></div>
+      <div class="compliance-item"><span class="icon">⚠️</span><div class="text"><strong>brand-silk.png optimised</strong><span>2.4MB PNG. Loads lazy on About page. Should be converted to WebP (~300KB) before launch.</span></div></div>
+      <div class="compliance-item"><span class="icon">❌</span><div class="text"><strong>404 page</strong><span>No NotFound route exists. Unmatched URLs render a blank white page.</span></div></div>
+      <div class="compliance-item"><span class="icon">❌</span><div class="text"><strong>OG image</strong><span>No og:image set in any Helmet. Social share cards appear blank.</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     09 — WHAT IS STILL MISSING
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 09</div>
+    <h2>What Is Still Missing</h2>
+    <p class="lead">Grouped by priority. P1 items will be embarrassing on the first real visitor. P2 items are needed before launch. P3 items are nice-to-have.</p>
+
+    <h4 class="sub" style="color:var(--fail);">P1 — Fix Before Anyone Sees the Site</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-p1">P1</div>
+        <div class="content">
+          <strong>Formspree form ID</strong>
+          <span>The contact form currently posts to a placeholder endpoint. Every submission is silently lost. Set <code>VITE_FORMSPREE_FORM_ID</code> in <code>.env</code> immediately.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p1">P1</div>
+        <div class="content">
+          <strong>WhatsApp number</strong>
+          <span><code>VITE_WHATSAPP_URL</code> is a placeholder. Every WhatsApp button across all pages goes nowhere. Set the full number with country code: e.g. <code>https://wa.me/201XXXXXXXXX</code>.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p1">P1</div>
+        <div class="content">
+          <strong>Booking URL</strong>
+          <span><code>VITE_BOOKING_URL</code> is <code>#</code>. Every "Book a Call" button and the floating sticky CTA do nothing. Link to Calendly, Cal.com, or any scheduling page.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p1">P1</div>
+        <div class="content">
+          <strong>404 / Not Found page</strong>
+          <span>Any URL that doesn't match a route renders a blank white page with no navigation. A simple branded 404 page with a "Go Home" button takes 20 minutes to build.</span>
+        </div>
+      </li>
+    </ul>
+
+    <h4 class="sub" style="color:var(--warn);margin-top:1.5rem;">P2 — Needed Before Launch</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>Real client logos (Trust Strip)</strong>
+          <span>5 grey placeholder boxes in the Home Trust Strip. Replace with actual client brand logos (PNG/SVG) once clients agree to be listed publicly.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>Partner badges (Trust Strip)</strong>
+          <span>Google Ads Partner, Meta Business Partner, and Snapchat Partner badge images need the official graphics from each platform's partner portal.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>OG / social share image</strong>
+          <span>No <code>og:image</code> is set anywhere. Links shared on WhatsApp, LinkedIn, and iMessage show a blank card. Use <code>navara-logo-on-blue.png</code> (already in assets) as an interim 1200×630 OG image.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>Footer social links (real URLs)</strong>
+          <span>LinkedIn and Instagram link to <code>https://linkedin.com</code> and <code>https://instagram.com</code> — the root domains. Replace with Navara's actual profile URLs.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>brand-silk.png compression</strong>
+          <span>The blue silk image is 2.4MB. Convert to WebP using Squoosh, Sharp, or ImageOptim. Target: under 400KB. Serves on the About page with lazy loading.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p2">P2</div>
+        <div class="content">
+          <strong>Canonical URLs updated to real domain</strong>
+          <span>All 6 pages have <code>&lt;link rel="canonical" href="https://navara.com/..."&gt;</code>. If the real domain is different, update the base URL before deploying.</span>
+        </div>
+      </li>
+    </ul>
+
+    <h4 class="sub" style="color:var(--pass);margin-top:1.5rem;">P3 — Content Gaps (Requires Real Work, Not Code)</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-p3">P3</div>
+        <div class="content">
+          <strong>Case studies (3 placeholder cards)</strong>
+          <span>Three real client outcomes are needed. At minimum: client category (can be anonymised), challenge, service delivered, and a measurable result. Can be added as static JSON initially — no backend required.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p3">P3</div>
+        <div class="content">
+          <strong>Testimonials (3 placeholder cards)</strong>
+          <span>Three real client quotes. Each needs: quote text, client name + title + company. Optional: a client headshot. Can be added as static JSON. The TestimonialCard component is ready to accept real data.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p3">P3</div>
+        <div class="content">
+          <strong>StatCounter placement and real numbers</strong>
+          <span>The StatCounter component is built and working (animated count-up on scroll) but is not placed on any page. Decide on 3–4 metrics (clients served, campaigns, years, markets) and add a stats strip to the Home page between Trust Strip and Who We Help.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-p3">P3</div>
+        <div class="content">
+          <strong>Contact page office / hours info</strong>
+          <span>The contact info column shows MapPin and Clock icons with placeholder text. Real office address(es) and working hours should be filled in.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     10 — FUTURE ENHANCEMENTS
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 10</div>
+    <h2>Recommended Future Enhancements</h2>
+    <p class="lead">Beyond content gaps — architectural and feature upgrades that would meaningfully increase lead quality, SEO performance, and conversion rate.</p>
+
+    <h4 class="sub">Conversion &amp; UX</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-enh">UX</div>
+        <div class="content">
+          <strong>Stats strip with real numbers</strong>
+          <span>Place the StatCounter component between Trust Strip and Who We Help. 3–4 animated numbers (e.g. "120+ Clients", "3 Years", "2 Markets", "6 Services") add instant credibility. The component is already built — only placement and values are needed.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">UX</div>
+        <div class="content">
+          <strong>Case study detail pages (/work/[slug])</strong>
+          <span>Currently there is no /work route. Each case study card could link to a full detail page: challenge, approach, deliverables, results, and a screenshot or visual. This is the single highest-converting addition for a B2B marketing site.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">UX</div>
+        <div class="content">
+          <strong>Multi-step lead qualification quiz</strong>
+          <span>Instead of one large contact form, a 3-step wizard: (1) "What's your biggest challenge?" (2) "What's your market and industry?" (3) Contact details. Multi-step forms typically get 30–50% higher completion rates than single-page forms.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">UX</div>
+        <div class="content">
+          <strong>Exit-intent / timed engagement popup</strong>
+          <span>A lightweight popup triggered after 45 seconds on-page or on mouse-leave-viewport: "Before you go — book a free 20-minute intro call." Single CTA. Dismissible. Would not show again for 7 days (localStorage). Estimated 2–5% additional conversion from exiting traffic.</span>
+        </div>
+      </li>
+    </ul>
+
+    <h4 class="sub" style="margin-top:1.5rem;">Technical &amp; Performance</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-enh">TECH</div>
+        <div class="content">
+          <strong>Image optimisation pipeline (WebP conversion)</strong>
+          <span>Add <code>vite-plugin-imagemin</code> or <code>@squoosh/lib</code> to the build process. Automatically converts PNG/JPEG assets to WebP on build. Priority target: brand-silk.png (2.4MB → ~350KB). Saves ~2MB on the About page load.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">TECH</div>
+        <div class="content">
+          <strong>Sitemap.xml + robots.txt</strong>
+          <span>No sitemap exists. A static <code>sitemap.xml</code> with all 6 URLs helps Google index the site faster. A <code>robots.txt</code> in <code>public/</code> is standard practice. Use <code>vite-plugin-sitemap</code> to auto-generate on build.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">TECH</div>
+        <div class="content">
+          <strong>Google Analytics / Meta Pixel integration</strong>
+          <span>No tracking exists. Adding GA4 (via <code>vite-plugin-html</code> or a React hook) enables conversion tracking for form submissions and CTA clicks. Meta Pixel enables retargeting of site visitors through paid campaigns — critical for a growth marketing agency to demonstrate.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">TECH</div>
+        <div class="content">
+          <strong>Prefetch on hover for routes</strong>
+          <span>React Router v6 supports prefetching. Hovering a nav link could preload the target page's JS chunk before the click, reducing perceived route transition latency from ~200ms to near-zero.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">TECH</div>
+        <div class="content">
+          <strong>CMS integration (Sanity, Contentful, or Strapi)</strong>
+          <span>When case studies, testimonials, blog posts, and client logos need to be updated without a developer redeploy, a headless CMS becomes necessary. The frontend is already structured so that replacing hardcoded arrays with CMS API calls is a clean migration — no architectural changes needed.</span>
+        </div>
+      </li>
+    </ul>
+
+    <h4 class="sub" style="margin-top:1.5rem;">Content Expansion</h4>
+    <ul class="item-list">
+      <li>
+        <div class="bullet bullet-enh">CONT</div>
+        <div class="content">
+          <strong>Blog / Insights section (/blog)</strong>
+          <span>A blog drives organic search traffic for queries like "marketing agency Egypt", "Meta Ads KSA", "brand strategy Cairo". 2–4 posts per month compounds over 12 months into significant inbound volume. Requires a CMS backend.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">CONT</div>
+        <div class="content">
+          <strong>Selected Work / Portfolio page (/work)</strong>
+          <span>The "View Selected Work" button on the Home page is currently disabled. Enabling it requires a /work listing page (grid of case study cards) and /work/[slug] detail pages. This is the clearest signal of credibility for any prospect doing due diligence.</span>
+        </div>
+      </li>
+      <li>
+        <div class="bullet bullet-enh">CONT</div>
+        <div class="content">
+          <strong>Arabic blog &amp; case studies</strong>
+          <span>All current content is EN-first with AR translations. Case studies written natively in Arabic for the KSA market would resonate significantly more with Arabic-speaking decision-makers than translated English content.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     11 — DASHBOARD CONCEPT
+═══════════════════════════════════════════════════════════════ -->
+<div class="container page-break">
+  <div class="doc-section">
+    <div class="section-number">Section 11</div>
+    <h2>Dashboard Concept</h2>
+    <p class="lead">If Navara were to build an internal admin dashboard, here is what it would control, what it would look like, and how it would connect to the public website.</p>
+
+    <div class="callout callout-info">
+      <p><strong>What problem does the dashboard solve?</strong><br>
+      Currently, any content update (new case study, new testimonial, FAQ change) requires a developer to edit JSON files and redeploy. A dashboard lets a non-technical team member manage content directly — publish a new case study, respond to a lead, update contact info — without touching code or waiting on a developer.</p>
+    </div>
+
+    <h4 class="sub" style="margin-top:1.5rem;">Dashboard Modules Overview</h4>
+
+    <!-- WIREFRAME: Overall layout -->
+    <div class="dash-layout">
+      <h4>Dashboard Layout — Sidebar Navigation</h4>
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:1rem;">
+        <div class="dash-sidebar-nav">
+          <div style="font-size:0.65rem;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;padding:0.25rem 0.75rem;margin-bottom:0.25rem;">Main</div>
+          <div class="dash-nav-item active">📊 Overview</div>
+          <div class="dash-nav-item">📬 Leads / Inquiries</div>
+          <div style="font-size:0.65rem;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;padding:0.5rem 0.75rem 0.25rem;">Website Content</div>
+          <div class="dash-nav-item">📁 Case Studies</div>
+          <div class="dash-nav-item">💬 Testimonials</div>
+          <div class="dash-nav-item">🖼 Client Logos</div>
+          <div class="dash-nav-item">❓ FAQ</div>
+          <div style="font-size:0.65rem;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;padding:0.5rem 0.75rem 0.25rem;">Settings</div>
+          <div class="dash-nav-item">⚙️ Site Config</div>
+          <div class="dash-nav-item">🌐 Translations</div>
+        </div>
+        <div>
+          <!-- Stats row -->
+          <div class="dash-stat-row">
+            <div class="dash-stat"><div class="num">12</div><div class="lbl">New Leads</div></div>
+            <div class="dash-stat"><div class="num">3</div><div class="lbl">Case Studies</div></div>
+            <div class="dash-stat"><div class="num">5</div><div class="lbl">Testimonials</div></div>
+            <div class="dash-stat"><div class="num">7</div><div class="lbl">FAQ Items</div></div>
+          </div>
+          <div class="dash-panel">
+            <h5>Recent Inquiries</h5>
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>Name</th><th>Company</th><th>Market</th><th>Goal</th><th>Received</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Ahmed Hassan</td><td>Clinica Pro</td><td>Egypt</td><td>Brand Presence</td><td>Today, 09:14</td>
+                  <td><span class="pill pill-new">New</span></td>
+                </tr>
+                <tr>
+                  <td>Sara Al-Rashidi</td><td>MedCenter KSA</td><td>KSA</td><td>Lead Generation</td><td>Yesterday</td>
+                  <td><span class="pill pill-read">Reviewed</span></td>
+                </tr>
+                <tr>
+                  <td>Mohamed Karim</td><td>FreshMart</td><td>Egypt</td><td>Integrated Growth</td><td>2 days ago</td>
+                  <td><span class="pill pill-done">Contacted</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE: Leads -->
+    <h4 class="sub">Module 1 — Leads / Inquiries</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Every form submission from <code>/contact</code> is stored here. The dashboard replaces Formspree's email-only notification with a full CRM-lite view.</p>
+    <div class="dash-panel" style="margin-bottom:1.25rem;">
+      <h5>Lead Detail View</h5>
+      <div class="dash-form-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Full Name</div><div class="dash-input-mock">Ahmed Hassan</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Company</div><div class="dash-input-mock">Clinica Pro</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">WhatsApp</div><div class="dash-input-mock">+20 100 XXX XXXX</div></div>
+      </div>
+      <div class="dash-form-row" style="grid-template-columns:1fr 1fr 1fr;">
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Market</div><div class="dash-input-mock">Egypt</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Industry</div><div class="dash-input-mock">Healthcare</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Budget Range</div><div class="dash-input-mock">$1,000 – $3,000/mo</div></div>
+      </div>
+      <div style="margin-top:0.5rem;"><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Brief Note</div><div class="dash-input-mock" style="height:3rem;">"We need a stronger presence on Instagram and want to start running Google Ads for our new branch..."</div></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+        <span class="dash-btn dash-btn-edit">Mark as Reviewed</span>
+        <span class="dash-btn dash-btn-edit">Mark as Contacted</span>
+        <span class="dash-btn" style="border-color:var(--pass);color:var(--pass);background:#ECFDF5;">Convert to Client</span>
+        <span class="dash-btn dash-btn-del" style="margin-left:auto;">Archive</span>
+      </div>
+    </div>
+    <p class="note">Fields captured: Full Name · Company · Market · Industry · Services of Interest · Goal · Budget Range · WhatsApp · Email · Brief Note · Submission Timestamp · IP Country</p>
+
+    <!-- MODULE: Case Studies -->
+    <h4 class="sub" style="margin-top:1.5rem;">Module 2 — Case Studies</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Manages the 3 case study cards on the Home page and the /work listing page. Each entry can be published or kept in draft.</p>
+    <div class="dash-panel" style="margin-bottom:1rem;">
+      <h5>Case Study List</h5>
+      <div class="dash-module">
+        <div class="mod-info"><strong>Clinica Pro — Healthcare Lead Generation</strong><span>Published · Egypt · 3-month campaign · Updated Apr 2026</span></div>
+        <div class="mod-actions"><span class="dash-btn dash-btn-edit">Edit</span><span class="dash-btn dash-btn-del">Unpublish</span></div>
+      </div>
+      <div class="dash-module">
+        <div class="mod-info"><strong>FreshMart — E-commerce Brand Presence</strong><span>Draft · Egypt · Not published yet</span></div>
+        <div class="mod-actions"><span class="dash-btn dash-btn-edit">Edit</span><span class="dash-btn" style="border-color:var(--pass);color:var(--pass);background:#ECFDF5;">Publish</span></div>
+      </div>
+      <div style="margin-top:0.75rem;"><span class="dash-btn dash-btn-add">+ New Case Study</span></div>
+    </div>
+    <p class="note">Fields per case study: Client Name (or alias) · Industry · Market · Services Delivered · Challenge · Outcome / Result · Cover Image · Slug (URL) · Published / Draft · Display Order</p>
+
+    <!-- MODULE: Testimonials -->
+    <h4 class="sub" style="margin-top:1.5rem;">Module 3 — Testimonials</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Controls the 3 testimonial cards on the Home page. Can approve, edit wording, and control display order.</p>
+    <div class="dash-panel" style="margin-bottom:1rem;">
+      <h5>Testimonials</h5>
+      <div class="dash-module">
+        <div class="mod-info">
+          <strong>"Navara brought real structure to our monthly operations..." — Dr. Sara K., Clinica Pro</strong>
+          <span>Published · 5 stars · Healthcare</span>
+        </div>
+        <div class="mod-actions"><span class="dash-btn dash-btn-edit">Edit</span><span class="dash-btn dash-btn-del">Remove</span></div>
+      </div>
+      <div style="margin-top:0.75rem;"><span class="dash-btn dash-btn-add">+ Add Testimonial</span></div>
+    </div>
+    <p class="note">Fields: Quote text · Client Name · Title · Company · Industry · Star Rating (1–5) · Client Photo (optional) · Published / Draft · Display Order</p>
+
+    <!-- MODULE: Client Logos -->
+    <h4 class="sub" style="margin-top:1.5rem;">Module 4 — Client Logos &amp; Partner Badges</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Manages the logo strip and partner badges in the Home Trust Strip. Drag-and-drop reordering, image upload, optional link per logo.</p>
+    <div class="dash-panel" style="margin-bottom:1rem;">
+      <h5>Client Logos</h5>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+        <div style="background:var(--light);border:1px solid var(--border);border-radius:6px;padding:0.5rem 1rem;font-size:0.75rem;color:var(--gray);">Clinica Pro ✕</div>
+        <div style="background:var(--light);border:1px solid var(--border);border-radius:6px;padding:0.5rem 1rem;font-size:0.75rem;color:var(--gray);">FreshMart ✕</div>
+        <div style="background:var(--light);border:1px dashed var(--border);border-radius:6px;padding:0.5rem 1rem;font-size:0.75rem;color:#C0C0C0;">+ Upload Logo</div>
+      </div>
+      <div style="font-size:0.68rem;color:var(--gray);">Drag to reorder. Recommended: SVG or PNG with transparent background, minimum 200px wide.</div>
+    </div>
+
+    <!-- MODULE: FAQ -->
+    <h4 class="sub" style="margin-top:1.5rem;">Module 5 — FAQ Management</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Controls the 7-item FAQ accordion on the Home page. Add, edit, reorder, or disable questions without a redeploy. Both EN and AR versions editable inline.</p>
+    <div class="dash-panel" style="margin-bottom:1rem;">
+      <h5>FAQ Items</h5>
+      <div class="dash-module">
+        <div class="mod-info"><strong>Q: What kind of businesses does Navara work with?</strong><span>Enabled · Position 1 · EN + AR</span></div>
+        <div class="mod-actions"><span class="dash-btn dash-btn-edit">Edit</span><span class="dash-btn" style="border-color:var(--gray);color:var(--gray);background:var(--light);">Disable</span></div>
+      </div>
+      <div class="dash-module">
+        <div class="mod-info"><strong>Q: Do you work on monthly retainers or one-off projects?</strong><span>Enabled · Position 2 · EN + AR</span></div>
+        <div class="mod-actions"><span class="dash-btn dash-btn-edit">Edit</span><span class="dash-btn" style="border-color:var(--gray);color:var(--gray);background:var(--light);">Disable</span></div>
+      </div>
+      <div style="margin-top:0.75rem;"><span class="dash-btn dash-btn-add">+ New FAQ Item</span></div>
+    </div>
+
+    <!-- MODULE: Site Config -->
+    <h4 class="sub" style="margin-top:1.5rem;">Module 6 — Site Configuration</h4>
+    <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem;">Controls the live operational details that change: phone numbers, social links, office address, working hours, booking URL.</p>
+    <div class="dash-panel" style="margin-bottom:1rem;">
+      <h5>Contact &amp; Links Configuration</h5>
+      <div class="dash-form-row">
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">WhatsApp Number</div><div class="dash-input-mock">+20 100 000 0000</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Booking URL</div><div class="dash-input-mock">https://cal.com/navara/intro</div></div>
+      </div>
+      <div class="dash-form-row">
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">LinkedIn URL</div><div class="dash-input-mock">https://linkedin.com/company/navara</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Instagram URL</div><div class="dash-input-mock">https://instagram.com/navara</div></div>
+      </div>
+      <div class="dash-form-row">
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Office (Egypt)</div><div class="dash-input-mock">Cairo, Egypt</div></div>
+        <div><div style="font-size:0.68rem;color:var(--gray);margin-bottom:3px;">Working Hours</div><div class="dash-input-mock">Sun–Thu, 9am–6pm EET</div></div>
+      </div>
+      <div style="margin-top:0.75rem;"><span class="dash-btn" style="border-color:var(--blue);color:var(--blue);background:#EFF6FF;font-size:0.75rem;padding:0.35rem 1rem;">Save &amp; Publish Changes</span></div>
+    </div>
+
+    <div class="callout callout-info" style="margin-top:1.5rem;">
+      <p><strong>Recommended tech stack for the dashboard</strong><br>
+      <strong>Backend:</strong> Node.js + Express or Next.js API routes · PostgreSQL (leads, case studies, testimonials) · AWS S3 or Cloudflare R2 (image uploads)<br>
+      <strong>Frontend:</strong> React Admin, Refine, or a custom React dashboard in the same monorepo (<code>dashboard/</code> alongside <code>frontend/</code>)<br>
+      <strong>Auth:</strong> Simple email + password with JWT — no public registration needed, internal use only<br>
+      <strong>API:</strong> REST endpoints consumed by both the public website (read-only) and the dashboard (read/write)<br>
+      <strong>Estimated build time:</strong> 4–6 weeks for a solid MVP covering all 6 modules above</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════════════ -->
+<div style="background:var(--dark);color:rgba(255,255,255,0.4);padding:2rem;text-align:center;font-size:0.75rem;margin-top:3rem;">
+  Navara Frontend Audit Report · Generated April 2026 · Internal use only<br>
+  <span style="color:var(--turquoise);">Built with React 18 · Vite 8 · Tailwind CSS v4 · Framer Motion · i18next</span>
+</div>
+
+</body>
+</html>
