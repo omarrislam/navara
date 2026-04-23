@@ -1,4 +1,14 @@
 {
+  "floatingContacts": {
+    "phone": "Call us",
+    "whatsapp": "Chat on WhatsApp",
+    "whatsappLabel": "WhatsApp",
+    "instagram": "Follow us on Instagram",
+    "instagramLabel": "Instagram",
+    "linkedin": "Connect on LinkedIn",
+    "linkedinLabel": "LinkedIn"
+  },
+
   "common": {
     "cta": {
       "bookCall": "Book a Call",
@@ -67,7 +77,8 @@
     },
     "hero": {
       "eyebrow": "Egypt & KSA",
-      "h1Line1": "Structured Growth.",
+      "h1Line1": "Structured {{word}}",
+      "h1CycleWords": ["Growth.", "Results.", "Impact.", "Success."],
       "h1Line2": "Premium Execution.",
       "sub": "One integrated partner for brand, content, and performance.",
       "support": "No disconnected activity. No guesswork.",
@@ -90,28 +101,78 @@
       "h2": "Services built around growth, not disconnected tasks",
       "subheading": "We connect strategy, creative execution, paid media, and performance management in one structured monthly operating model.",
       "cta": "Explore Our Services",
-      "card1": { "title": "Brand Presence Management", "body": "Build a stronger and more consistent digital presence through structured monthly content planning, creative execution, and account management." },
-      "card2": { "title": "Performance Marketing", "body": "Support lead generation and acquisition through campaign strategy, paid media execution (Meta & Google Ads), and ongoing optimization." },
-      "card3": { "title": "Integrated Growth Management", "body": "Combine brand, content, paid media, and performance support into one structured monthly operating model." },
-      "card4": { "title": "Creative & Content Execution", "body": "Graphic design, motion design, short-form video editing, and content planning aligned to real business priorities." },
-      "card5": { "title": "Reporting & Account Management", "body": "Clear monthly reporting, review cadence, and service coordination designed to protect both quality and accountability." }
+      "card1": {
+        "title": "Brand Presence Management",
+        "body": "Build a stronger and more consistent digital presence through structured monthly content planning, creative execution, and account management."
+      },
+      "card2": {
+        "title": "Performance Marketing",
+        "body": "Support lead generation and acquisition through campaign strategy, paid media execution (Meta & Google Ads), and ongoing optimization."
+      },
+      "card3": {
+        "title": "Integrated Growth Management",
+        "body": "Combine brand, content, paid media, and performance support into one structured monthly operating model."
+      },
+      "card4": {
+        "title": "Creative & Content Execution",
+        "body": "Graphic design, motion design, short-form video editing, and content planning aligned to real business priorities."
+      },
+      "card5": {
+        "title": "Reporting & Account Management",
+        "body": "Clear monthly reporting, review cadence, and service coordination designed to protect both quality and accountability."
+      }
     },
     "whyNavara": {
       "h2": "Why ambitious brands choose Navara",
-      "point1": { "title": "Business-first approach", "body": "We build around business need, not random service lists." },
-      "point2": { "title": "Integrated execution model", "body": "We combine brand execution and growth execution in one structured model." },
-      "point3": { "title": "Premium quality focus", "body": "We prioritize premium service quality and a better client experience." },
-      "point4": { "title": "Controlled delivery", "body": "We protect delivery through defined scope, clear process, and controlled expansion." },
-      "point5": { "title": "Built for Egypt & KSA", "body": "We are designed for ambitious established brands in Egypt and KSA." }
+      "point1": {
+        "title": "Business-first approach",
+        "body": "We build around business need, not random service lists."
+      },
+      "point2": {
+        "title": "Integrated execution model",
+        "body": "We combine brand execution and growth execution in one structured model."
+      },
+      "point3": {
+        "title": "Premium quality focus",
+        "body": "We prioritize premium service quality and a better client experience."
+      },
+      "point4": {
+        "title": "Controlled delivery",
+        "body": "We protect delivery through defined scope, clear process, and controlled expansion."
+      },
+      "point5": {
+        "title": "Built for Egypt & KSA",
+        "body": "We are designed for ambitious established brands in Egypt and KSA."
+      }
     },
     "howWeWorkSummary": {
       "h2": "A clearer process from discovery to execution",
       "cta": "See How We Work",
-      "step1": { "number": "01", "title": "Discovery", "body": "Understand the business model, current digital maturity, goals, and operating needs." },
-      "step2": { "number": "02", "title": "Recommendation", "body": "Match the right structure to the right need: presence, acquisition, or integrated growth." },
-      "step3": { "number": "03", "title": "Planning", "body": "Build the monthly plan, scope, priorities, and approval flow." },
-      "step4": { "number": "04", "title": "Execution", "body": "Deliver content, campaigns, creative production, and account coordination through a structured monthly model." },
-      "step5": { "number": "05", "title": "Reporting & Optimization", "body": "Review results, align priorities, and improve the next cycle." }
+      "step1": {
+        "number": "01",
+        "title": "Discovery",
+        "body": "Understand the business model, current digital maturity, goals, and operating needs."
+      },
+      "step2": {
+        "number": "02",
+        "title": "Recommendation",
+        "body": "Match the right structure to the right need: presence, acquisition, or integrated growth."
+      },
+      "step3": {
+        "number": "03",
+        "title": "Planning",
+        "body": "Build the monthly plan, scope, priorities, and approval flow."
+      },
+      "step4": {
+        "number": "04",
+        "title": "Execution",
+        "body": "Deliver content, campaigns, creative production, and account coordination through a structured monthly model."
+      },
+      "step5": {
+        "number": "05",
+        "title": "Reporting & Optimization",
+        "body": "Review results, align priorities, and improve the next cycle."
+      }
     },
     "proof": {
       "h2": "Execution designed to support quality and business outcomes",
@@ -121,8 +182,8 @@
     "stats": {
       "heading": "Built on results, not promises",
       "stat1": { "number": "50+", "numericValue": 50, "label": "Brands Served" },
-      "stat2": { "number": "2",   "numericValue": 2,  "label": "Markets Covered" },
-      "stat3": { "number": "5+",  "numericValue": 5,  "label": "Years Experience" },
+      "stat2": { "number": "2", "numericValue": 2, "label": "Markets Covered" },
+      "stat3": { "number": "5+", "numericValue": 5, "label": "Years Experience" },
       "stat4": { "number": "98%", "numericValue": 98, "label": "Client Satisfaction" }
     },
     "testimonials": {
@@ -188,11 +249,26 @@
     },
     "approach": {
       "h2": "Our Approach",
-      "pillar1": { "title": "Real business need first", "body": "We build solutions around actual business challenges, not generic service packages." },
-      "pillar2": { "title": "Structured monthly delivery", "body": "Our operating model is built for consistency, quality, and execution clarity every month." },
-      "pillar3": { "title": "Clear approvals and reporting", "body": "Every deliverable has a defined approval flow and reporting cadence." },
-      "pillar4": { "title": "Controlled scope expansion", "body": "We grow the scope purposefully, protecting quality as we scale." },
-      "pillar5": { "title": "Long-term partnership mindset", "body": "We measure success over months and years, not single campaigns." }
+      "pillar1": {
+        "title": "Real business need first",
+        "body": "We build solutions around actual business challenges, not generic service packages."
+      },
+      "pillar2": {
+        "title": "Structured monthly delivery",
+        "body": "Our operating model is built for consistency, quality, and execution clarity every month."
+      },
+      "pillar3": {
+        "title": "Clear approvals and reporting",
+        "body": "Every deliverable has a defined approval flow and reporting cadence."
+      },
+      "pillar4": {
+        "title": "Controlled scope expansion",
+        "body": "We grow the scope purposefully, protecting quality as we scale."
+      },
+      "pillar5": {
+        "title": "Long-term partnership mindset",
+        "body": "We measure success over months and years, not single campaigns."
+      }
     },
     "markets": {
       "h2": "Markets We Serve",
@@ -219,6 +295,10 @@
     "hero": {
       "h1": "Services built for growth, clarity, and execution quality",
       "body": "Navara provides integrated marketing support for ambitious brands in Egypt and KSA. Our services are designed around real business need — stronger presence, better acquisition, and more structured growth execution."
+    },
+    "stage": {
+      "eyebrow": "Service stage",
+      "h2": "Tap a service and watch the growth system reconfigure"
     },
     "service1": {
       "title": "Brand Presence Management",
@@ -320,17 +400,46 @@
     },
     "process": {
       "h2": "Our 5-Step Process",
-      "step1": { "number": "01", "title": "Discovery", "body": "We understand the brand, commercial priorities, channels, current setup, and operating maturity before recommending the right scope." },
-      "step2": { "number": "02", "title": "Recommendation", "body": "We structure the work around the real need: stronger brand presence, better acquisition, or a more integrated growth model." },
-      "step3": { "number": "03", "title": "Planning", "body": "We build the monthly plan, define priorities, confirm workflows, and align on approvals and reporting." },
-      "step4": { "number": "04", "title": "Execution", "body": "We deliver content, campaigns, creative production, and account coordination through a controlled monthly process." },
-      "step5": { "number": "05", "title": "Review & Optimization", "body": "We review results, identify next priorities, and refine the next cycle with better clarity." }
+      "step1": {
+        "number": "01",
+        "title": "Discovery",
+        "body": "We understand the brand, commercial priorities, channels, current setup, and operating maturity before recommending the right scope."
+      },
+      "step2": {
+        "number": "02",
+        "title": "Recommendation",
+        "body": "We structure the work around the real need: stronger brand presence, better acquisition, or a more integrated growth model."
+      },
+      "step3": {
+        "number": "03",
+        "title": "Planning",
+        "body": "We build the monthly plan, define priorities, confirm workflows, and align on approvals and reporting."
+      },
+      "step4": {
+        "number": "04",
+        "title": "Execution",
+        "body": "We deliver content, campaigns, creative production, and account coordination through a controlled monthly process."
+      },
+      "step5": {
+        "number": "05",
+        "title": "Review & Optimization",
+        "body": "We review results, identify next priorities, and refine the next cycle with better clarity."
+      }
     },
     "benefits": {
       "h2": "What This Means for Clients",
-      "clarity": { "title": "Clarity", "body": "You always know what is being done, when, and why." },
-      "accountability": { "title": "Accountability", "body": "Every month has a plan, deliverables, and a review." },
-      "quality": { "title": "Quality Control", "body": "Defined scope and approval flows protect the output." }
+      "clarity": {
+        "title": "Clarity",
+        "body": "You always know what is being done, when, and why."
+      },
+      "accountability": {
+        "title": "Accountability",
+        "body": "Every month has a plan, deliverables, and a review."
+      },
+      "quality": {
+        "title": "Quality Control",
+        "body": "Defined scope and approval flows protect the output."
+      }
     },
     "closing": "A structured process protects execution quality, communication clarity, and delivery timelines.",
     "cta": {

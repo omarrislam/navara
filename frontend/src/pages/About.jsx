@@ -124,9 +124,7 @@ export default function About() {
               <h3 className="font-glancyr font-semibold text-navara-blue text-xl mb-3">
                 {t('about.vision.h3')}
               </h3>
-              <p className="font-sherika text-gray-600 leading-relaxed">
-                {t('about.vision.body')}
-              </p>
+              <p className="font-sherika text-gray-600 leading-relaxed">{t('about.vision.body')}</p>
             </div>
           </FadeUp>
         </div>
@@ -134,16 +132,6 @@ export default function About() {
 
       {/* Section 4 — Why Navara (reuses same structure as Home §5) */}
       <Section variant="blue">
-        <motion.img
-          src="/brand/ab-glitch.png"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute end-0 top-1/3 w-36 pointer-events-none select-none hidden lg:block"
-          style={{ opacity: 0.15, mixBlendMode: 'screen', rotate: '12deg' }}
-          animate={shouldReduceMotion ? {} : { y: [0, -10, 0] }}
-          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        />
         <FadeUp>
           <h2
             className="font-glancyr font-semibold text-center mb-12"
@@ -160,11 +148,7 @@ export default function About() {
           viewport={{ once: true, amount: 0.2 }}
         >
           {WHY_POINTS.map((key, i) => (
-            <motion.div
-              key={key}
-              className="flex gap-6 items-start"
-              variants={revealItem}
-            >
+            <motion.div key={key} className="flex gap-6 items-start" variants={revealItem}>
               <span
                 className="font-glancyr font-bold text-navara-orange flex-shrink-0"
                 style={{ fontSize: 'clamp(2rem, 4vw, 2.5rem)' }}

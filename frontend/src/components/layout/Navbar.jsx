@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { motion, AnimatePresence, useReducedMotion, useScroll } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import Button from '../ui/Button'
 import { CAL_LINK } from '../../config/links'
@@ -85,7 +85,7 @@ function NavLinkAnimated({ to, label }) {
           >
             {label}
           </motion.span>
-          {/* Underline wipe — persistent when active; origin flips under RTL */}
+          {/* Underline wipe */}
           <span
             aria-hidden="true"
             className={`absolute bottom-[-6px] start-0 h-[2px] w-full bg-navara-turquoise transition-transform duration-300 ease-out ${
@@ -105,8 +105,17 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const shouldReduceMotion = useReducedMotion()
-  const { scrollYProgress } = useScroll()
+  const { scrollY, scrollYProgress } = useScroll()
   const isRTL = i18n.language === 'ar'
+
+  // Scroll-driven nav compression: items spread at top, compress on scroll
+  const rawGap = useTransform(scrollY, [0, 150], [32, 10])
+  const navGapNum = useSpring(rawGap, { stiffness: 260, damping: 32 })
+  // gap CSS property needs a "px" string — Framer Motion does NOT auto-append px for gap
+  const navGap = useTransform(navGapNum, v => `${Math.round(v)}px`)
+
+  const rawHeight = useTransform(scrollY, [0, 150], [72, 52])
+  const navHeight = useSpring(rawHeight, { stiffness: 260, damping: 32 })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -152,8 +161,9 @@ export default function Navbar() {
           : 'bg-transparent'
       }`}
     >
-      <nav
-        className="max-w-[1200px] mx-auto px-6 md:px-8 flex items-center justify-between h-16"
+      <motion.nav
+        className="max-w-[1200px] mx-auto px-6 md:px-8 flex items-center justify-between"
+        style={!shouldReduceMotion ? { height: navHeight } : { height: 64 }}
         aria-label={t('nav.aria')}
       >
         {/* Logo */}
@@ -162,11 +172,14 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop links */}
-        <div className="hidden lg:flex items-center gap-6">
+        <motion.div
+          className="hidden lg:flex items-center"
+          style={!shouldReduceMotion ? { gap: navGap } : { gap: 24 }}
+        >
           {NAV_LINKS.map(({ key, href }) => (
             <NavLinkAnimated key={key} to={href} label={t(key)} />
           ))}
-        </div>
+        </motion.div>
 
         {/* Desktop right: language toggle + CTA */}
         <div className="hidden lg:flex items-center gap-4">
@@ -182,7 +195,7 @@ export default function Navbar() {
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
           >
-            <Button variant="primary" size="sm" calLink={CAL_LINK}>
+            <Button variant="primary" size="sm" calLink={CAL_LINK} spark>
               {t('nav.cta')}
             </Button>
           </motion.div>
@@ -205,7 +218,7 @@ export default function Navbar() {
             <Menu size={24} />
           </button>
         </div>
-      </nav>
+      </motion.nav>
 
       {/* Scroll progress bar */}
       {!shouldReduceMotion && (
@@ -273,7 +286,7 @@ export default function Navbar() {
                 initial="hidden"
                 animate="visible"
               >
-                <Button variant="primary" calLink={CAL_LINK} onClick={() => setMobileOpen(false)}>
+                <Button variant="primary" calLink={CAL_LINK} spark onClick={() => setMobileOpen(false)}>
                   {t('nav.cta')}
                 </Button>
               </motion.div>

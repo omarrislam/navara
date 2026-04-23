@@ -78,6 +78,7 @@ export default function Button({
   children,
   className = '',
   ariaLabel,
+  spark = false,
 }) {
   const { i18n } = useTranslation()
   const shouldReduceMotion = useReducedMotion()
@@ -223,14 +224,31 @@ export default function Button({
     </>
   )
 
+  // When spark=true the button sits at z-[1] so it appears above the spark ring (z-0).
   const motionProps = {
-    className: `group ${wrapperClasses}`,
+    className: `group ${wrapperClasses}${spark ? ' z-[1]' : ''}`,
     whileHover: 'hover',
     'aria-label': ariaLabel,
   }
 
-  if (calLink) {
+  // Wraps the rendered element in a spark border ring positioned 2px outside the button.
+  // Using a sibling approach (not inside overflow:hidden) keeps button colors intact.
+  const withSpark = (el) => {
+    if (!spark) return el
     return (
+      <span className="relative inline-flex rounded-md">
+        <span
+          aria-hidden="true"
+          className="absolute spark-border rounded-[8px]"
+          style={{ inset: '-2px', zIndex: 0 }}
+        />
+        {el}
+      </span>
+    )
+  }
+
+  if (calLink) {
+    return withSpark(
       <motion.button
         type="button"
         data-cal-link={calLink}
@@ -245,7 +263,7 @@ export default function Button({
   }
 
   if (href) {
-    return (
+    return withSpark(
       <motion.a
         href={href}
         aria-disabled={disabled || undefined}
@@ -257,7 +275,7 @@ export default function Button({
     )
   }
 
-  return (
+  return withSpark(
     <motion.button
       type="button"
       onClick={onClick}
@@ -280,4 +298,5 @@ Button.propTypes = {
   children: PropTypes.node.isRequired,
   className: PropTypes.string,
   ariaLabel: PropTypes.string,
+  spark: PropTypes.bool,
 }

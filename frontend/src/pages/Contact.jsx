@@ -85,7 +85,7 @@ export default function Contact() {
             {t('contact.hero.body')}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button variant="primary" calLink={CAL_LINK}>
+            <Button variant="primary" calLink={CAL_LINK} spark>
               {t('common.cta.bookCall')}
             </Button>
             <Button variant="whatsapp" href={WHATSAPP_FULL_URL} external>

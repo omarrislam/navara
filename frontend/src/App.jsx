@@ -8,6 +8,7 @@ import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import StickyBooking from './components/ui/StickyBooking'
+import FloatingContacts from './components/ui/FloatingContacts'
 import { CAL_LINK } from './config/links'
 
 // Public site pages — route-level code splitting (T041)
@@ -81,6 +82,7 @@ function PublicSite() {
       </main>
       <Footer />
       <StickyBooking />
+      <FloatingContacts />
     </div>
   )
 }

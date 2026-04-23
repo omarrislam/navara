@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import PropTypes from 'prop-types'
 
 export default function LogosMarquee({ logos }) {
@@ -39,12 +40,15 @@ export default function LogosMarquee({ logos }) {
 }
 
 function LogoItem({ logo, 'aria-hidden': ariaHidden }) {
-  const content = logo.image ? (
+  const [imgFailed, setImgFailed] = useState(false)
+
+  const content = logo.image && !imgFailed ? (
     <img
       src={logo.image}
       alt={logo.name}
-      className="h-10 w-auto max-w-[140px] object-contain grayscale hover:grayscale-0 transition-all duration-300"
+      className="h-10 w-10 object-contain grayscale hover:grayscale-0 transition-all duration-300 rounded-lg"
       loading="lazy"
+      onError={() => setImgFailed(true)}
     />
   ) : (
     <span className="font-glancyr font-bold text-navara-blue/40 hover:text-navara-blue/70 transition-colors duration-300 whitespace-nowrap tracking-wide uppercase text-sm">

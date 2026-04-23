@@ -26,7 +26,7 @@ export default function VideoHero({
           src={poster}
           alt=""
           loading="eager"
-          className={`absolute inset-0 block w-full h-full object-cover ${reduced ? 'opacity-20' : 'opacity-100 md:opacity-0'}`}
+          className={`absolute inset-0 block w-full h-full object-cover ${reduced ? 'opacity-20' : 'opacity-[0.15] md:opacity-0'}`}
         />
       )}
 

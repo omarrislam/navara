@@ -1,4 +1,5 @@
-import { motion, useReducedMotion, useScroll } from 'framer-motion'
+import React from 'react'
+import { motion, useReducedMotion, useScroll, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Helmet } from 'react-helmet-async'
 import {
@@ -44,6 +45,57 @@ const staggerContainer = {
 const wordVariant = {
   hidden: { opacity: 0, y: 40 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
+}
+
+function CyclingWord({ reduced }) {
+  const { t, i18n } = useTranslation()
+  const [index, setIndex] = React.useState(0)
+
+  const words = t('home.hero.h1CycleWords', { returnObjects: true })
+
+  // Reset to first word whenever language switches
+  React.useEffect(() => { setIndex(0) }, [i18n.language])
+
+  React.useEffect(() => {
+    if (reduced) return
+    const id = setInterval(() => setIndex(i => (i + 1) % words.length), 2500)
+    return () => clearInterval(id)
+  }, [reduced, words.length])
+
+  const word = words[index]
+
+  if (reduced) {
+    return <span className="text-navara-orange">{word}</span>
+  }
+
+  return (
+    // inline-grid: all words occupy the same cell so the container
+    // auto-sizes to the widest word — no reflow, no JS measurement.
+    <span style={{ display: 'inline-grid', overflow: 'hidden', verticalAlign: 'bottom' }}>
+      {words.map(w => (
+        <span
+          key={w}
+          style={{ gridArea: '1/1', visibility: 'hidden', pointerEvents: 'none', userSelect: 'none', letterSpacing: i18n.language === 'ar' ? '0.08em' : undefined }}
+          aria-hidden="true"
+        >
+          {w}
+        </span>
+      ))}
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={word}
+          className="text-navara-orange"
+          style={{ gridArea: '1/1', letterSpacing: i18n.language === 'ar' ? '0.08em' : undefined }}
+          initial={{ y: '100%' }}
+          animate={{ y: '0%' }}
+          exit={{ y: '-100%' }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {word}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
 }
 
 const revealContainer = {
@@ -136,8 +188,9 @@ function ScrollProgressAccent() {
 }
 
 export default function Home() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const shouldReduceMotion = useReducedMotion()
+  const isRTL = i18n.language === 'ar'
 
   return (
     <PageWrapper>
@@ -161,7 +214,7 @@ export default function Home() {
           reduced={shouldReduceMotion}
         />
 
-        <div className="max-w-[1200px] mx-auto px-6 md:px-8 relative z-40 pt-32 pb-20 text-center lg:text-start">
+        <div className={`max-w-[1200px] mx-auto px-6 md:px-8 relative z-40 pt-32 pb-20 ${isRTL ? 'text-start' : 'text-center lg:text-start'}`}>
           <FadeUp delay={0}>
             <p className="font-sherika text-xs tracking-[0.2em] uppercase font-semibold text-navara-turquoise mb-4">
               {t('home.hero.eyebrow')}
@@ -171,38 +224,57 @@ export default function Home() {
             <span className="block w-8 h-px bg-navara-orange mb-4" aria-hidden="true" />
           </FadeUp>
 
-          {shouldReduceMotion ? (
-            <h1
-              className="font-glancyr font-bold text-white mb-6"
-              style={{ fontSize: 'clamp(2.8rem, 8vw, 6rem)', lineHeight: 1.05 }}
-            >
-              <span className="block">{t('home.hero.h1Line1').replace('Growth.', '')} <span className="text-navara-orange">Growth.</span></span>
-              <span className="block">{t('home.hero.h1Line2')}</span>
-            </h1>
-          ) : (
-            <motion.h1
-              className="font-glancyr font-bold text-white mb-6"
-              style={{ fontSize: 'clamp(2.8rem, 8vw, 6rem)', lineHeight: 1.05 }}
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-            >
-              <span className="block">
-                {t('home.hero.h1Line1').split(' ').map((word, i) => (
-                  <motion.span key={i} variants={wordVariant} style={{ display: 'inline-block', marginRight: '0.25em' }}>
-                    {word === 'Growth.' ? <span className="text-navara-orange">{word}</span> : word}
+          {(() => {
+            // Split h1Line1 on {{word}} placeholder — handles different word
+            // order per language (EN: "Structured {{word}}", AR: "{{word}} منظّم.")
+            const [h1Before = '', h1After = ''] = t('home.hero.h1Line1').split('{{word}}')
+            const toWords = (str) => str.trim() ? str.trim().split(' ') : []
+
+            return shouldReduceMotion ? (
+              <h1
+                className="font-glancyr font-bold text-white mb-6"
+                style={{ fontSize: 'clamp(2.8rem, 8vw, 6rem)', lineHeight: 1.05 }}
+              >
+                <span className="block">
+                  {h1Before.trim() && <>{h1Before.trim()}&nbsp;</>}
+                  <CyclingWord reduced />
+                  {h1After.trim() && <>&nbsp;{h1After.trim()}</>}
+                </span>
+                <span className="block">{t('home.hero.h1Line2')}</span>
+              </h1>
+            ) : (
+              <motion.h1
+                className="font-glancyr font-bold text-white mb-6"
+                style={{ fontSize: 'clamp(2.8rem, 8vw, 6rem)', lineHeight: 1.05 }}
+                variants={staggerContainer}
+                initial="hidden"
+                animate="visible"
+              >
+                <span className="block">
+                  {toWords(h1Before).map((w, i) => (
+                    <motion.span key={i} variants={wordVariant} style={{ display: 'inline-block', marginInlineEnd: '0.25em' }}>
+                      {w}
+                    </motion.span>
+                  ))}
+                  <motion.span variants={wordVariant} style={{ display: 'inline-block' }}>
+                    <CyclingWord reduced={false} />
                   </motion.span>
-                ))}
-              </span>
-              <span className="block">
-                {t('home.hero.h1Line2').split(' ').map((word, i) => (
-                  <motion.span key={i} variants={wordVariant} style={{ display: 'inline-block', marginRight: '0.25em' }}>
-                    {word}
-                  </motion.span>
-                ))}
-              </span>
-            </motion.h1>
-          )}
+                  {toWords(h1After).map((w, i) => (
+                    <motion.span key={i} variants={wordVariant} style={{ display: 'inline-block', marginInlineStart: '0.25em' }}>
+                      {w}
+                    </motion.span>
+                  ))}
+                </span>
+                <span className="block">
+                  {t('home.hero.h1Line2').split(' ').map((w, i) => (
+                    <motion.span key={i} variants={wordVariant} style={{ display: 'inline-block', marginInlineEnd: '0.25em' }}>
+                      {w}
+                    </motion.span>
+                  ))}
+                </span>
+              </motion.h1>
+            )
+          })()}
 
           <FadeUp delay={0.5}>
             <p className="font-sherika text-white/80 text-lg md:text-xl mb-10 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
@@ -212,7 +284,7 @@ export default function Home() {
           <FadeUp delay={0.7}>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <MagneticHover strength={0.3}>
-                <Button variant="primary" calLink={CAL_LINK}>
+                <Button variant="primary" calLink={CAL_LINK} spark>
                   {t('common.cta.bookCall')}
                 </Button>
               </MagneticHover>

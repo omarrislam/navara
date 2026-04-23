@@ -160,12 +160,21 @@ export const TESTIMONIALS = [
   },
 ]
 
+const favicon = (domain) => `https://www.google.com/s2/favicons?domain=${domain}&sz=128`
+
 export const LOGOS = [
-  { id: 1, name: 'Clinica Pro', type: 'client', image: null, url: '', order: 1 },
-  { id: 2, name: 'FreshMart', type: 'client', image: null, url: '', order: 2 },
-  { id: 3, name: 'Raya Real Estate', type: 'client', image: null, url: '', order: 3 },
-  { id: 4, name: 'Google Ads Partner', type: 'partner', image: null, url: 'https://ads.google.com', order: 1 },
-  { id: 5, name: 'Meta Business Partner', type: 'partner', image: null, url: 'https://business.meta.com', order: 2 },
+  { id: 1,  name: 'Nike',       type: 'client',  image: favicon('nike.com'),       url: '', order: 1  },
+  { id: 2,  name: 'Samsung',    type: 'client',  image: favicon('samsung.com'),    url: '', order: 2  },
+  { id: 3,  name: 'IKEA',       type: 'client',  image: favicon('ikea.com'),       url: '', order: 3  },
+  { id: 4,  name: 'Uber',       type: 'client',  image: favicon('uber.com'),       url: '', order: 4  },
+  { id: 5,  name: 'Noon',       type: 'client',  image: favicon('noon.com'),       url: '', order: 5  },
+  { id: 6,  name: 'Talabat',    type: 'client',  image: favicon('talabat.com'),    url: '', order: 6  },
+  { id: 7,  name: 'Carrefour',  type: 'client',  image: favicon('carrefour.com'),  url: '', order: 7  },
+  { id: 8,  name: 'Spotify',    type: 'client',  image: favicon('spotify.com'),    url: '', order: 8  },
+  { id: 9,  name: 'Zara',       type: 'client',  image: favicon('zara.com'),       url: '', order: 9  },
+  { id: 10, name: 'Amazon',     type: 'client',  image: favicon('amazon.com'),     url: '', order: 10 },
+  { id: 11, name: 'Google Ads Partner',    type: 'partner', image: favicon('google.com'), url: 'https://ads.google.com',    order: 1 },
+  { id: 12, name: 'Meta Business Partner', type: 'partner', image: favicon('meta.com'),   url: 'https://business.meta.com', order: 2 },
 ]
 
 export const FAQ_ITEMS = [

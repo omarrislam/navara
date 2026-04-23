@@ -105,16 +105,6 @@ export default function HowWeWork() {
 
       {/* Section 3 — What This Means for Clients */}
       <Section variant="light">
-        <motion.img
-          src="/brand/ab-glitch.png"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute end-0 top-0 w-28 pointer-events-none select-none hidden lg:block"
-          style={{ opacity: 0.20, mixBlendMode: 'screen' }}
-          animate={shouldReduceMotion ? {} : { y: [0, -8, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-        />
         <FadeUp>
           <h2
             className="font-glancyr font-semibold text-navara-blue text-center mb-10"

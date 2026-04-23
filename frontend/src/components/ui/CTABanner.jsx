@@ -40,7 +40,7 @@ export default function CTABanner({
           )}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <MagneticHover strength={0.3}>
-              <Button variant="primary" calLink={CAL_LINK}>
+              <Button variant="primary" calLink={CAL_LINK} spark>
                 {t(primaryCtaKey)}
               </Button>
             </MagneticHover>
