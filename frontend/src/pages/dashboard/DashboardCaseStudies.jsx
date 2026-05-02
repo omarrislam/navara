@@ -1,11 +1,26 @@
 import { useState, useRef } from 'react'
-import { Plus, Edit2, Trash2, X, Save, Upload } from 'lucide-react'
-import { CASE_STUDIES as INITIAL } from '../../data/mockDashboard'
+import { Plus, Edit2, Trash2, X, Save, Upload, Loader2, AlertCircle } from 'lucide-react'
+import { api, API_BASE_URL, getToken } from '../../lib/api'
+import { useApi } from '../../hooks/useApi'
 
-const EMPTY_FORM = {
-  client: '', title: '', industry: '', market: 'Egypt',
-  services: '', challenge: '', outcome: '', slug: '',
-  status: 'draft', order: 99, imageUrl: null, accentColor: '#FB6107',
+const INPUT = 'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-navara-blue/30'
+
+function emptyCaseStudy(count = 0) {
+  return {
+    client: '', title: '', industry: '', market: 'Egypt',
+    servicesText: '', challenge: '', outcome: '', slug: '',
+    status: 'draft', sortOrder: count, coverImage: null, coverPublicId: null, accentColor: '#FB6107',
+  }
+}
+const EMPTY_FORM = emptyCaseStudy(0)
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label className="block text-xs text-slate-400 mb-1">{label}</label>
+      {children}
+    </div>
+  )
 }
 
 function StatusBadge({ status }) {
@@ -14,16 +29,40 @@ function StatusBadge({ status }) {
     : <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Draft</span>
 }
 
-function CaseStudyForm({ initial, onSave, onCancel }) {
+async function uploadCover(file) {
+  const fd = new FormData()
+  fd.append('file', file)
+  const res = await fetch(`${API_BASE_URL}/api/upload?type=image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${getToken()}` },
+    body: fd,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error || `Upload failed (${res.status})`)
+  }
+  return res.json()
+}
+
+function CaseStudyForm({ initial, onSave, onCancel, busy }) {
   const [form, setForm] = useState(initial)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState(null)
   const imgRef = useRef()
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
-  function handleImageFile(file) {
+  async function handleImageFile(file) {
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = (e) => setForm((f) => ({ ...f, imageUrl: e.target.result }))
-    reader.readAsDataURL(file)
+    setUploading(true)
+    setUploadError(null)
+    try {
+      const { url, publicId } = await uploadCover(file)
+      setForm((f) => ({ ...f, coverImage: url, coverPublicId: publicId }))
+    } catch (err) {
+      setUploadError(err.message)
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
@@ -45,7 +84,7 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
           </select>
         </Field>
         <Field label="Services Delivered (comma-separated)">
-          <input className={INPUT} value={form.services} onChange={set('services')} placeholder="Google Ads, Social Media, SEO" />
+          <input className={INPUT} value={form.servicesText} onChange={set('servicesText')} placeholder="Google Ads, Social Media, SEO" />
         </Field>
         <Field label="URL Slug"><input className={INPUT} value={form.slug} onChange={set('slug')} placeholder="clinica-pro-healthcare" /></Field>
         <Field label="Status">
@@ -53,7 +92,7 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
             <option value="draft">Draft</option><option value="published">Published</option>
           </select>
         </Field>
-        <Field label="Display Order"><input className={INPUT} type="number" value={form.order} onChange={set('order')} /></Field>
+        <Field label="Display Order"><input className={INPUT} type="number" value={form.sortOrder} onChange={(e) => setForm((f) => ({ ...f, sortOrder: Number(e.target.value) }))} /></Field>
       </div>
 
       <Field label="Challenge">
@@ -63,18 +102,19 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
         <textarea className={`${INPUT} h-20 resize-none`} value={form.outcome} onChange={set('outcome')} placeholder="What was achieved? Include specific numbers." />
       </Field>
 
-      {/* Image upload */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label="Screenshot / Cover Image">
           <div
-            className="border-2 border-dashed border-slate-200 rounded-lg p-4 text-center cursor-pointer hover:border-navara-blue/40 hover:bg-blue-50/30 transition-colors"
-            onClick={() => imgRef.current?.click()}
+            className={`border-2 border-dashed border-slate-200 rounded-lg p-4 text-center transition-colors ${uploading ? 'opacity-60' : 'cursor-pointer hover:border-navara-blue/40 hover:bg-blue-50/30'}`}
+            onClick={() => !uploading && imgRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); handleImageFile(e.dataTransfer.files[0]) }}
           >
             <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageFile(e.target.files[0])} />
-            {form.imageUrl ? (
-              <img src={form.imageUrl} alt="preview" className="mx-auto h-20 object-contain rounded" />
+            {uploading ? (
+              <Loader2 size={18} className="mx-auto text-slate-400 mb-1 animate-spin" />
+            ) : form.coverImage ? (
+              <img src={form.coverImage} alt="preview" className="mx-auto h-20 object-contain rounded" />
             ) : (
               <>
                 <Upload size={18} className="mx-auto text-slate-400 mb-1" />
@@ -82,21 +122,12 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
               </>
             )}
           </div>
+          {uploadError && <p className="text-xs text-red-500 mt-1">{uploadError}</p>}
         </Field>
         <Field label="Accent Colour">
           <div className="flex items-center gap-3">
-            <input
-              type="color"
-              value={form.accentColor || '#FB6107'}
-              onChange={set('accentColor')}
-              className="w-10 h-10 rounded cursor-pointer border border-slate-200"
-            />
-            <input
-              className={INPUT}
-              value={form.accentColor || '#FB6107'}
-              onChange={set('accentColor')}
-              placeholder="#FB6107"
-            />
+            <input type="color" value={form.accentColor || '#FB6107'} onChange={set('accentColor')} className="w-10 h-10 rounded cursor-pointer border border-slate-200" />
+            <input className={INPUT} value={form.accentColor || '#FB6107'} onChange={set('accentColor')} placeholder="#FB6107" />
           </div>
         </Field>
       </div>
@@ -104,9 +135,10 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
       <div className="flex gap-2 pt-1">
         <button
           onClick={() => onSave(form)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-navara-blue text-white text-sm font-semibold hover:bg-blue-800 transition-colors"
+          disabled={busy || uploading}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-navara-blue text-white text-sm font-semibold hover:bg-blue-800 transition-colors disabled:opacity-50"
         >
-          <Save size={14} /> Save Case Study
+          {busy ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : <><Save size={14} /> Save Case Study</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
           Cancel
@@ -116,41 +148,90 @@ function CaseStudyForm({ initial, onSave, onCancel }) {
   )
 }
 
-const INPUT = 'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-navara-blue/30'
-
-function Field({ label, children }) {
-  return (
-    <div>
-      <label className="block text-xs text-slate-400 mb-1">{label}</label>
-      {children}
-    </div>
-  )
+function buildPayload(form) {
+  const services = (form.servicesText || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return {
+    client: form.client,
+    title: form.title,
+    industry: form.industry,
+    market: form.market,
+    services,
+    challenge: form.challenge || null,
+    outcome: form.outcome || null,
+    slug: form.slug,
+    status: form.status,
+    sortOrder: Number(form.sortOrder) || 0,
+    coverImage: form.coverImage || null,
+    coverPublicId: form.coverPublicId || null,
+    accentColor: form.accentColor || '#FB6107',
+  }
 }
 
-let nextId = 100
+function rowToFormState(row) {
+  return {
+    ...EMPTY_FORM,
+    ...row,
+    servicesText: Array.isArray(row.services) ? row.services.join(', ') : (row.servicesText || ''),
+  }
+}
 
 export default function DashboardCaseStudies() {
-  const [items, setItems] = useState(INITIAL)
-  const [editing, setEditing] = useState(null) // null | 'new' | {item}
+  const { data, loading, error, refetch } = useApi('/api/case-studies/admin', { auth: true })
+  const items = Array.isArray(data) ? data : []
+  const [editing, setEditing] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState(null)
 
-  function handleSave(form) {
-    if (form.id) {
-      setItems((prev) => prev.map((i) => (i.id === form.id ? { ...i, ...form } : i)))
-    } else {
-      nextId++
-      setItems((prev) => [...prev, { ...form, id: nextId, coverImage: null, updatedAt: new Date().toISOString().slice(0,10) }])
+  async function handleSave(form) {
+    setBusy(true)
+    setActionError(null)
+    try {
+      const payload = buildPayload(form)
+      if (form.id) {
+        await api.put(`/api/case-studies/${form.id}`, payload)
+      } else {
+        await api.post('/api/case-studies', payload)
+      }
+      setEditing(null)
+      await refetch()
+    } catch (err) {
+      setActionError(err?.body?.error || err.message)
+    } finally {
+      setBusy(false)
     }
-    setEditing(null)
   }
 
-  function remove(id) {
-    if (confirm('Delete this case study?')) setItems((prev) => prev.filter((i) => i.id !== id))
+  async function remove(id) {
+    if (!confirm('Delete this case study?')) return
+    setBusy(true)
+    setActionError(null)
+    try {
+      await api.delete(`/api/case-studies/${id}`)
+      await refetch()
+    } catch (err) {
+      setActionError(err?.body?.error || err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
-  function toggleStatus(id) {
-    setItems((prev) =>
-      prev.map((i) => i.id === id ? { ...i, status: i.status === 'published' ? 'draft' : 'published' } : i)
-    )
+  async function toggleStatus(item) {
+    setBusy(true)
+    setActionError(null)
+    try {
+      await api.put(`/api/case-studies/${item.id}`, {
+        ...buildPayload(rowToFormState(item)),
+        status: item.status === 'published' ? 'draft' : 'published',
+      })
+      await refetch()
+    } catch (err) {
+      setActionError(err?.body?.error || err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -170,30 +251,41 @@ export default function DashboardCaseStudies() {
         )}
       </div>
 
+      {(error || actionError) && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-sm text-red-600 flex items-center gap-2">
+          <AlertCircle size={14} /> {actionError || error?.message}
+        </div>
+      )}
+
       {editing && (
         <CaseStudyForm
-          initial={editing === 'new' ? EMPTY_FORM : editing}
+          initial={editing === 'new' ? emptyCaseStudy(items.length) : rowToFormState(editing)}
           onSave={handleSave}
           onCancel={() => setEditing(null)}
+          busy={busy}
         />
       )}
 
       {!editing && (
         <div className="space-y-3">
-          {items.length === 0 && (
+          {loading && (
+            <div className="bg-white rounded-xl border border-slate-200 px-5 py-10 text-center text-sm text-slate-400">
+              <Loader2 size={16} className="inline animate-spin mr-2" />Loading…
+            </div>
+          )}
+          {!loading && items.length === 0 && (
             <div className="bg-white rounded-xl border border-slate-200 px-5 py-10 text-center text-sm text-slate-400">
               No case studies yet. Add your first one.
             </div>
           )}
           {items
             .slice()
-            .sort((a, b) => a.order - b.order)
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
             .map((item) => (
               <div key={item.id} className="bg-white rounded-xl border border-slate-200 px-5 py-4 flex items-start gap-4">
-                {/* Cover thumbnail */}
                 <div className="w-16 h-16 rounded-lg bg-slate-100 flex-shrink-0 overflow-hidden flex items-center justify-center">
-                  {item.imageUrl ? (
-                    <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
+                  {item.coverImage ? (
+                    <img src={item.coverImage} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-slate-300 text-xs font-medium">IMG</span>
                   )}
@@ -205,7 +297,6 @@ export default function DashboardCaseStudies() {
                   </div>
                   <p className="text-xs text-slate-400">
                     {item.industry} · {item.market}
-                    {item.updatedAt && ` · Updated ${item.updatedAt}`}
                   </p>
                   {item.outcome && (
                     <p className="text-xs text-slate-500 mt-1 line-clamp-1">{item.outcome}</p>
@@ -213,8 +304,9 @@ export default function DashboardCaseStudies() {
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
-                    onClick={() => toggleStatus(item.id)}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
+                    onClick={() => toggleStatus(item)}
+                    disabled={busy}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
                       item.status === 'published'
                         ? 'border-amber-300 text-amber-600 bg-amber-50 hover:bg-amber-100'
                         : 'border-emerald-300 text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
@@ -230,7 +322,8 @@ export default function DashboardCaseStudies() {
                   </button>
                   <button
                     onClick={() => remove(item.id)}
-                    className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                    disabled={busy}
+                    className="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
                   >
                     <Trash2 size={14} />
                   </button>

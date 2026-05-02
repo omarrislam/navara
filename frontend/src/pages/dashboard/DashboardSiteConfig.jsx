@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Save, Check } from 'lucide-react'
-import { SITE_CONFIG as INITIAL } from '../../data/mockDashboard'
+import { useState, useEffect } from 'react'
+import { Save, Check, Loader2, AlertCircle } from 'lucide-react'
+import { api } from '../../lib/api'
+import { useApi } from '../../hooks/useApi'
 
 const INPUT = 'w-full bg-white border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-navara-blue/30'
 
@@ -25,114 +26,119 @@ function Section({ title, children }) {
   )
 }
 
+const EMPTY = {
+  global: { linkedinUrl: '', instagramUrl: '', emailContact: '', metaTitle: '', metaDescription: '' },
+  eg:  { phone: '', whatsapp: '', office: '', hours: '', ctaSubtext: '', calLink: '' },
+  ksa: { phone: '', whatsapp: '', office: '', hours: '', ctaSubtext: '', calLink: '' },
+}
+
 export default function DashboardSiteConfig() {
-  const [config, setConfig] = useState(INITIAL)
+  const { data, loading, error, refetch } = useApi('/api/site-config/admin', { auth: true })
+  const [config, setConfig] = useState(EMPTY)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState(null)
 
-  const set = (k) => (e) => setConfig((c) => ({ ...c, [k]: e.target.value }))
+  useEffect(() => {
+    if (data) {
+      setConfig({
+        global: { ...EMPTY.global, ...(data.global || {}) },
+        eg:     { ...EMPTY.eg,     ...(data.eg     || {}) },
+        ksa:    { ...EMPTY.ksa,    ...(data.ksa    || {}) },
+      })
+    }
+  }, [data])
 
-  function handleSave() {
-    // When backend is ready: PUT /api/config
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+  function setGlobal(k, v) { setConfig((c) => ({ ...c, global: { ...c.global, [k]: v } })) }
+  function setEg(k, v)     { setConfig((c) => ({ ...c, eg:     { ...c.eg,     [k]: v } })) }
+  function setKsa(k, v)    { setConfig((c) => ({ ...c, ksa:    { ...c.ksa,    [k]: v } })) }
+
+  async function handleSave() {
+    setSaving(true)
+    setSaveError(null)
+    setSaved(false)
+    try {
+      await api.put('/api/site-config', config)
+      await refetch()
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setSaveError(err?.body?.error || err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading && !data) {
+    return <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Loading site config…</div>
   }
 
   return (
     <div className="space-y-5 max-w-2xl">
       <div>
         <h1 className="text-xl font-bold text-slate-800">Site Configuration</h1>
-        <p className="text-sm text-slate-400 mt-0.5">Live operational details — phone, links, hours. Changes publish to the website.</p>
+        <p className="text-sm text-slate-400 mt-0.5">Live operational details — phone, links, hours. Changes publish to the website on next page load.</p>
       </div>
 
-      {/* Contact & Links */}
-      <Section title="Contact & Links">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="WhatsApp Number" hint="Used in the sticky CTA and Contact page">
-            <input className={INPUT} value={config.whatsapp} onChange={set('whatsapp')} placeholder="+20 100 000 0000" />
-          </Field>
-          <Field label="LinkedIn URL">
-            <input className={INPUT} value={config.linkedinUrl} onChange={set('linkedinUrl')} placeholder="https://linkedin.com/company/navara" />
-          </Field>
-          <Field label="Instagram URL">
-            <input className={INPUT} value={config.instagramUrl} onChange={set('instagramUrl')} placeholder="https://instagram.com/navara" />
-          </Field>
-          <Field label="Contact Email">
-            <input className={INPUT} type="email" value={config.emailContact} onChange={set('emailContact')} placeholder="hello@navara.com" />
-          </Field>
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-sm text-red-600 flex items-center gap-2">
+          <AlertCircle size={14} /> {error.message || 'Failed to load config'}
         </div>
-        <Field
-          label="Cal.com Event Link"
-          hint='The path after cal.com/ — e.g. "omarelsady/discovery-call". Every "Book a Call" button on the site uses this.'
-        >
-          <div className="flex items-center gap-0">
-            <span className="flex-shrink-0 px-3 py-2.5 text-sm text-slate-400 bg-slate-100 border border-r-0 border-slate-200 rounded-l-lg">
-              cal.com/
-            </span>
-            <input
-              className="flex-1 bg-white border border-slate-200 rounded-r-lg px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-navara-blue/30"
-              value={config.calLink}
-              onChange={set('calLink')}
-              placeholder="omarelsady/discovery-call"
-            />
-          </div>
-          {config.calLink && (
-            <a
-              href={`https://cal.com/${config.calLink}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block mt-1.5 text-xs text-navara-turquoise hover:underline"
-            >
-              Preview → cal.com/{config.calLink}
-            </a>
-          )}
-        </Field>
-      </Section>
+      )}
 
-      {/* Office & Hours */}
-      <Section title="Office & Hours">
+      <Section title="Global — Contact & Links">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="Office — Egypt">
-            <input className={INPUT} value={config.officeEgypt} onChange={set('officeEgypt')} placeholder="Cairo, Egypt" />
-          </Field>
-          <Field label="Office — KSA">
-            <input className={INPUT} value={config.officeKSA} onChange={set('officeKSA')} placeholder="Riyadh, KSA" />
-          </Field>
-          <Field label="Working Hours" hint="Displayed on the Contact page">
-            <input className={INPUT} value={config.workingHours} onChange={set('workingHours')} placeholder="Sun–Thu, 9 am – 6 pm EET" />
-          </Field>
+          <Field label="LinkedIn URL"><input className={INPUT} value={config.global.linkedinUrl || ''} onChange={(e) => setGlobal('linkedinUrl', e.target.value)} placeholder="https://linkedin.com/company/navara" /></Field>
+          <Field label="Instagram URL"><input className={INPUT} value={config.global.instagramUrl || ''} onChange={(e) => setGlobal('instagramUrl', e.target.value)} placeholder="https://instagram.com/navara" /></Field>
+          <Field label="Contact Email"><input className={INPUT} type="email" value={config.global.emailContact || ''} onChange={(e) => setGlobal('emailContact', e.target.value)} placeholder="hello@navara.com" /></Field>
         </div>
       </Section>
 
-      {/* SEO Meta */}
+      <Section title="Egypt Market">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Phone"><input className={INPUT} value={config.eg.phone || ''} onChange={(e) => setEg('phone', e.target.value)} placeholder="+20 100 000 0000" /></Field>
+          <Field label="WhatsApp"><input className={INPUT} value={config.eg.whatsapp || ''} onChange={(e) => setEg('whatsapp', e.target.value)} placeholder="+20 100 000 0000" /></Field>
+          <Field label="Office"><input className={INPUT} value={config.eg.office || ''} onChange={(e) => setEg('office', e.target.value)} placeholder="Cairo, Egypt" /></Field>
+          <Field label="Hours"><input className={INPUT} value={config.eg.hours || ''} onChange={(e) => setEg('hours', e.target.value)} placeholder="Sun–Thu, 9am–6pm EET" /></Field>
+          <Field label="CTA Subtext"><input className={INPUT} value={config.eg.ctaSubtext || ''} onChange={(e) => setEg('ctaSubtext', e.target.value)} placeholder="Serving Egypt" /></Field>
+          <Field label="Cal.com Path" hint='e.g. "omarelsady/discovery-call-eg"'><input className={INPUT} value={config.eg.calLink || ''} onChange={(e) => setEg('calLink', e.target.value)} /></Field>
+        </div>
+      </Section>
+
+      <Section title="KSA Market">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Phone"><input className={INPUT} value={config.ksa.phone || ''} onChange={(e) => setKsa('phone', e.target.value)} placeholder="+966 50 000 0000" /></Field>
+          <Field label="WhatsApp"><input className={INPUT} value={config.ksa.whatsapp || ''} onChange={(e) => setKsa('whatsapp', e.target.value)} placeholder="+966 50 000 0000" /></Field>
+          <Field label="Office"><input className={INPUT} value={config.ksa.office || ''} onChange={(e) => setKsa('office', e.target.value)} placeholder="Riyadh, KSA" /></Field>
+          <Field label="Hours"><input className={INPUT} value={config.ksa.hours || ''} onChange={(e) => setKsa('hours', e.target.value)} placeholder="Sun–Thu, 9am–6pm AST" /></Field>
+          <Field label="CTA Subtext"><input className={INPUT} value={config.ksa.ctaSubtext || ''} onChange={(e) => setKsa('ctaSubtext', e.target.value)} placeholder="Serving KSA" /></Field>
+          <Field label="Cal.com Path"><input className={INPUT} value={config.ksa.calLink || ''} onChange={(e) => setKsa('calLink', e.target.value)} /></Field>
+        </div>
+      </Section>
+
       <Section title="SEO & Meta Defaults">
-        <Field label="Default Meta Title" hint="Used on pages that don't override it">
-          <input className={INPUT} value={config.metaTitle} onChange={set('metaTitle')} placeholder="Navara | Integrated Growth Marketing" />
-        </Field>
+        <Field label="Default Meta Title"><input className={INPUT} value={config.global.metaTitle || ''} onChange={(e) => setGlobal('metaTitle', e.target.value)} placeholder="Navara | Integrated Growth Marketing" /></Field>
         <Field label="Default Meta Description">
-          <textarea
-            className={`${INPUT} h-20 resize-none`}
-            value={config.metaDescription}
-            onChange={set('metaDescription')}
-            placeholder="Navara is Egypt and Saudi Arabia's integrated growth marketing agency..."
-          />
+          <textarea className={`${INPUT} h-20 resize-none`} value={config.global.metaDescription || ''} onChange={(e) => setGlobal('metaDescription', e.target.value)} />
         </Field>
       </Section>
 
-      {/* Save */}
+      {saveError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 text-sm text-red-600 flex items-center gap-2">
+          <AlertCircle size={14} /> {saveError}
+        </div>
+      )}
+
       <div className="flex items-center gap-3">
         <button
           onClick={handleSave}
+          disabled={saving}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-            saved
-              ? 'bg-emerald-500 text-white'
-              : 'bg-navara-blue text-white hover:bg-blue-800'
-          }`}
+            saved ? 'bg-emerald-500 text-white' : 'bg-navara-blue text-white hover:bg-blue-800'
+          } disabled:opacity-50`}
         >
-          {saved ? <><Check size={15} /> Saved!</> : <><Save size={15} /> Save &amp; Publish Changes</>}
+          {saving ? <><Loader2 size={15} className="animate-spin" /> Saving…</> : saved ? <><Check size={15} /> Saved!</> : <><Save size={15} /> Save & Publish Changes</>}
         </button>
-        <p className="text-xs text-slate-400">
-          Changes will take effect on the live website once the backend is connected.
-        </p>
       </div>
     </div>
   )

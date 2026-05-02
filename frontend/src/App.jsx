@@ -3,13 +3,16 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { HelmetProvider } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
-import { getCalApi } from '@calcom/embed-react'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import StickyBooking from './components/ui/StickyBooking'
 import FloatingContacts from './components/ui/FloatingContacts'
-import { CAL_LINK } from './config/links'
+import LoadingScreen from './components/ui/LoadingScreen'
+import { GeoProvider } from './contexts/GeoContext'
+import { AuthProvider } from './contexts/AuthContext'
+import ProtectedRoute from './components/dashboard/ProtectedRoute'
+import GeoDevBadge from './components/dev/GeoDevBadge'
 
 // Public site pages — route-level code splitting (T041)
 const Home = lazy(() => import('./pages/Home'))
@@ -29,6 +32,7 @@ const DashboardLogos       = lazy(() => import('./pages/dashboard/DashboardLogos
 const DashboardFAQ         = lazy(() => import('./pages/dashboard/DashboardFAQ'))
 const DashboardSiteConfig  = lazy(() => import('./pages/dashboard/DashboardSiteConfig'))
 const DashboardTranslations= lazy(() => import('./pages/dashboard/DashboardTranslations'))
+const DashboardLogin       = lazy(() => import('./pages/dashboard/DashboardLogin'))
 
 function AnimatedRoutes() {
   const location = useLocation()
@@ -59,22 +63,9 @@ function PublicSite() {
     document.documentElement.lang = lang
   }, [i18n.language])
 
-  // Initialize Cal.com popup embed once for the entire public site
-  useEffect(() => {
-    getCalApi().then((cal) => {
-      cal('ui', {
-        theme: 'light',
-        cssVarsPerTheme: {
-          light: { 'cal-brand': '#001192' },
-        },
-        hideEventTypeDetails: false,
-        layout: 'month_view',
-      })
-    })
-  }, [])
-
   return (
     <div className="flex flex-col min-h-screen">
+      <LoadingScreen />
       <ScrollToTop />
       <Navbar />
       <main className="flex-1">
@@ -97,7 +88,11 @@ function DashboardRoot() {
   return (
     <Suspense fallback={null}>
       <Routes>
-        <Route path="/" element={<DashboardLayout />}>
+        {/* Public login route — outside the ProtectedRoute guard */}
+        <Route path="login" element={<DashboardLogin />} />
+
+        {/* Protected dashboard surface */}
+        <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<DashboardOverview />} />
           <Route path="leads"         element={<DashboardLeads />} />
           <Route path="case-studies"  element={<DashboardCaseStudies />} />
@@ -116,12 +111,17 @@ export default function App() {
   return (
     <HelmetProvider>
       <BrowserRouter>
-        <Routes>
-          {/* Dashboard — own layout, no public Navbar/Footer */}
-          <Route path="/dashboard/*" element={<DashboardRoot />} />
-          {/* Public marketing site */}
-          <Route path="/*" element={<PublicSite />} />
-        </Routes>
+        <AuthProvider>
+          <GeoProvider>
+            <GeoDevBadge />
+            <Routes>
+              {/* Dashboard — own layout, no public Navbar/Footer */}
+              <Route path="/dashboard/*" element={<DashboardRoot />} />
+              {/* Public marketing site */}
+              <Route path="/*" element={<PublicSite />} />
+            </Routes>
+          </GeoProvider>
+        </AuthProvider>
       </BrowserRouter>
     </HelmetProvider>
   )

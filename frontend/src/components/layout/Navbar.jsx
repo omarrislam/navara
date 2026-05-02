@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
+import logoIcon from '../../assets/images/navara-logo-icon.png'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
-import Button from '../ui/Button'
-import { CAL_LINK } from '../../config/links'
-import logo from '../../assets/images/navara-logo-white-200w.png'
 
 const NAV_LINKS = [
   { key: 'nav.links.services', href: '/services' },
@@ -47,22 +45,22 @@ function NavLinkAnimated({ to, label }) {
     <Link to={to} aria-current={isActive ? 'page' : undefined}>
       {shouldReduceMotion ? (
         <span
-          className={`relative inline-block font-sherika font-medium transition-colors duration-200 ${
-            isActive ? 'text-navara-turquoise' : 'text-white hover:text-navara-turquoise'
+          className={`relative inline-block font-somar font-medium transition-colors duration-200 ${
+            isActive ? 'text-primary-cyan' : 'text-white hover:text-primary-cyan'
           }`}
         >
           {label}
           <span
             aria-hidden="true"
-            className={`absolute bottom-[-6px] start-0 h-[2px] w-full bg-navara-turquoise ${
+            className={`absolute bottom-[-6px] start-0 h-[2px] w-full bg-primary-cyan ${
               isActive ? 'opacity-100' : 'opacity-0'
             }`}
           />
         </span>
       ) : (
         <motion.span
-          className={`group relative inline-block overflow-hidden h-6 font-sherika font-medium ${
-            isActive ? 'text-navara-turquoise' : 'text-white'
+          className={`group relative inline-block overflow-hidden h-7 font-somar font-medium ${
+            isActive ? 'text-primary-cyan' : 'text-white'
           }`}
           whileHover="hover"
           initial="idle"
@@ -70,7 +68,7 @@ function NavLinkAnimated({ to, label }) {
         >
           {/* Top label copy */}
           <motion.span
-            className="block leading-6"
+            className="block leading-7"
             variants={{ idle: { y: 0 }, hover: { y: '-100%' } }}
             transition={NAV_LABEL_TRANSITION}
           >
@@ -78,7 +76,7 @@ function NavLinkAnimated({ to, label }) {
           </motion.span>
           {/* Bottom label copy (absolute, visible on hover) */}
           <motion.span
-            className="absolute inset-x-0 top-0 block leading-6"
+            className="absolute inset-x-0 top-0 block leading-7"
             variants={{ idle: { y: '100%' }, hover: { y: 0 } }}
             transition={NAV_LABEL_TRANSITION}
             aria-hidden="true"
@@ -88,7 +86,7 @@ function NavLinkAnimated({ to, label }) {
           {/* Underline wipe */}
           <span
             aria-hidden="true"
-            className={`absolute bottom-[-6px] start-0 h-[2px] w-full bg-navara-turquoise transition-transform duration-300 ease-out ${
+            className={`absolute bottom-[-6px] start-0 h-[2px] w-full bg-primary-cyan transition-transform duration-300 ease-out ${
               isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
             }`}
             style={{ transformOrigin: isRTL ? 'right' : 'left' }}
@@ -117,6 +115,8 @@ export default function Navbar() {
   const rawHeight = useTransform(scrollY, [0, 150], [72, 52])
   const navHeight = useSpring(rawHeight, { stiffness: 260, damping: 32 })
 
+  const progressOpacity = useTransform(scrollY, [0, 80], [0, 1])
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -131,13 +131,9 @@ export default function Navbar() {
   }
 
   const mobileVariants = {
-    hidden: shouldReduceMotion
-      ? { opacity: 1, x: isRTL ? '-100%' : '100%' }
-      : { opacity: 0, x: isRTL ? '-100%' : '100%' },
-    visible: { opacity: 1, x: 0 },
-    exit: shouldReduceMotion
-      ? { opacity: 1, x: isRTL ? '-100%' : '100%' }
-      : { opacity: 0, x: isRTL ? '-100%' : '100%' },
+    hidden: { x: isRTL ? '-100%' : '100%' },
+    visible: { x: 0 },
+    exit: { x: isRTL ? '-100%' : '100%' },
   }
 
   const mobileLinkVariants = {
@@ -154,10 +150,11 @@ export default function Navbar() {
   }
 
   return (
+    <>
     <header
       className={`fixed top-0 inset-x-0 z-[1000] transition-all duration-500 ${
         scrolled
-          ? 'bg-navara-blue/90 backdrop-blur-md shadow-lg shadow-navara-blue/30'
+          ? 'bg-primary-dark-blue/90 backdrop-blur-md shadow-lg shadow-primary-dark-blue/30'
           : 'bg-transparent'
       }`}
     >
@@ -168,7 +165,12 @@ export default function Navbar() {
       >
         {/* Logo */}
         <Link to="/" className="flex-shrink-0">
-          <img src={logo} alt="Navara" height={44} className="h-11 w-auto" />
+          <img
+            src={logoIcon}
+            alt="Navara"
+            height={44}
+            className="h-11 w-auto"
+          />
         </Link>
 
         {/* Desktop links */}
@@ -185,19 +187,22 @@ export default function Navbar() {
         <div className="hidden lg:flex items-center gap-4">
           <button
             onClick={toggleLanguage}
-            className="text-white font-sherika font-medium text-sm hover:text-navara-turquoise transition-colors"
+            className="text-white font-somar font-medium text-sm hover:text-primary-cyan transition-colors cursor-pointer"
             aria-label={`Switch to ${i18n.language === 'en' ? 'Arabic' : 'English'}`}
           >
             {i18n.language === 'en' ? t('nav.lang.ar') : t('nav.lang.en')}
           </button>
           <motion.div
-            whileHover={{ scale: 1.06, y: -1 }}
+            whileHover={{ scale: 1.04, y: -1 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
           >
-            <Button variant="primary" size="sm" calLink={CAL_LINK} spark>
+            <Link
+              to="/contact#contact-form"
+              className="inline-flex items-center justify-center font-somar font-semibold text-sm text-white border border-white/40 rounded-full px-5 py-2 bg-white/5 hover:bg-white hover:text-primary-dark-blue hover:border-white transition-all duration-200 whitespace-nowrap cursor-pointer"
+            >
               {t('nav.cta')}
-            </Button>
+            </Link>
           </motion.div>
         </div>
 
@@ -205,14 +210,14 @@ export default function Navbar() {
         <div className="flex lg:hidden items-center gap-3">
           <button
             onClick={toggleLanguage}
-            className="text-white font-sherika font-medium text-sm hover:text-navara-turquoise transition-colors"
+            className="text-white font-somar font-medium text-sm hover:text-primary-cyan transition-colors cursor-pointer"
             aria-label={`Switch to ${i18n.language === 'en' ? 'Arabic' : 'English'}`}
           >
             {i18n.language === 'en' ? t('nav.lang.ar') : t('nav.lang.en')}
           </button>
           <button
             onClick={() => setMobileOpen(true)}
-            className="text-white p-1"
+            className="text-white p-1 cursor-pointer"
             aria-label={t('nav.mobileMenuOpen')}
           >
             <Menu size={24} />
@@ -223,20 +228,35 @@ export default function Navbar() {
       {/* Scroll progress bar */}
       {!shouldReduceMotion && (
         <motion.div
-          className="absolute bottom-0 inset-x-0 h-0.5 bg-navara-turquoise origin-left"
+          className="absolute bottom-0 inset-x-0 h-0.5 bg-primary-cyan origin-left"
           style={{
             scaleX: scrollYProgress,
+            opacity: progressOpacity,
             transformOrigin: isRTL ? 'right' : 'left',
           }}
           aria-hidden="true"
         />
       )}
+    </header>
 
-      {/* Mobile overlay */}
-      <AnimatePresence>
-        {mobileOpen && (
+    {/* Mobile overlay — rendered outside <header> so the header's backdrop-blur
+        stacking context does not corrupt the panel's background */}
+    <AnimatePresence>
+      {mobileOpen && (
+        <>
+          {/* Backdrop — clicking it closes the menu */}
           <motion.div
-            className="fixed inset-y-0 end-0 w-full max-w-xs z-[1100] bg-navara-blue flex flex-col shadow-2xl"
+            className="fixed inset-0 z-[1050] bg-black/40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <motion.div
+            className="fixed inset-y-0 end-0 w-full max-w-xs z-[1100] flex flex-col shadow-2xl"
+            style={{ backgroundColor: '#060078', willChange: 'transform' }}
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
@@ -244,56 +264,61 @@ export default function Navbar() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
           >
-            {/* Close button */}
-            <div className="flex justify-end p-6">
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="text-white"
-                aria-label={t('nav.mobileMenuClose')}
-              >
-                <X size={28} />
-              </button>
-            </div>
+          {/* Close button */}
+          <div className="flex justify-end p-6">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="text-white cursor-pointer"
+              aria-label={t('nav.mobileMenuClose')}
+            >
+              <X size={28} />
+            </button>
+          </div>
 
-            {/* Mobile links */}
-            <nav className="flex flex-col items-center gap-8 mt-8">
-              {NAV_LINKS.map(({ key, href }, i) => (
-                <motion.div
-                  key={key}
-                  custom={i}
-                  variants={mobileLinkVariants}
-                  initial="hidden"
-                  animate="visible"
-                >
-                  <Link
-                    to={href}
-                    className={`text-2xl font-glancyr font-semibold ${
-                      isNavActive(href, location) ? 'text-navara-turquoise' : 'text-white'
-                    }`}
-                    aria-current={isNavActive(href, location) ? 'page' : undefined}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {t(key)}
-                  </Link>
-                </motion.div>
-              ))}
-
+          {/* Mobile links */}
+          <nav className="flex flex-col items-center gap-8 mt-8">
+            {NAV_LINKS.map(({ key, href }, i) => (
               <motion.div
-                custom={NAV_LINKS.length}
+                key={key}
+                custom={i}
                 variants={mobileLinkVariants}
                 initial="hidden"
                 animate="visible"
               >
-                <Button variant="primary" calLink={CAL_LINK} spark onClick={() => setMobileOpen(false)}>
-                  {t('nav.cta')}
-                </Button>
+                <Link
+                  to={href}
+                  className={`text-2xl font-somar font-semibold ${
+                    isNavActive(href, location) ? 'text-primary-cyan' : 'text-white'
+                  }`}
+                  aria-current={isNavActive(href, location) ? 'page' : undefined}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {t(key)}
+                </Link>
               </motion.div>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+            ))}
+
+            <motion.div
+              custom={NAV_LINKS.length}
+              variants={mobileLinkVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <Link
+                to="/contact#contact-form"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center font-somar font-semibold text-white border border-white/40 rounded-full px-8 py-3 bg-white/5 hover:bg-white hover:text-primary-dark-blue transition-all duration-200 cursor-pointer"
+              >
+                {t('nav.cta')}
+              </Link>
+            </motion.div>
+          </nav>
+        </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+    </>
   )
 }

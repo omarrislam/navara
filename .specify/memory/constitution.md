@@ -1,19 +1,27 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (template) → 1.0.0
-Modified principles: N/A (initial fill)
-Added sections:
-  - Core Principles (5 principles)
-  - Performance & SEO Standards
-  - Development Workflow
-  - Governance
-Removed sections: N/A (no prior content)
+Version change: 1.0.0 → 2.0.0
+Modified principles:
+  - IV. Frontend-Only Scope → IV. Frontend / Backend Separation (REDEFINED — MAJOR)
+    Reason: Feature 007-navara-backend introduces a first-party Node.js/Express + MySQL
+    backend to power admin-managed content, lead capture with email notification,
+    geo-aware market routing, and translation editing. Every prohibition in the original
+    Principle IV is now intentionally lifted; the new principle defines the boundary
+    between the React SPA and the Node API and lists the prohibitions that REMAIN in force.
+  - V. Bilingual-First (PATCH) — extended to cover backend-served translation payloads;
+    no behavior change to existing frontend rules.
+Added sections: none
+Removed sections: none
 Templates updated:
-  - .specify/templates/plan-template.md ✅ aligned (Constitution Check gates match)
-  - .specify/templates/spec-template.md ✅ aligned (FR/SC format preserved)
-  - .specify/templates/tasks-template.md ✅ aligned (phase structure compatible)
-Follow-up TODOs: none — all placeholders resolved
+  - .specify/templates/plan-template.md ✅ aligned (Constitution Check gates remain
+    principle-by-principle and continue to function under the new IV)
+  - .specify/templates/spec-template.md ✅ aligned (no scope-specific assertions)
+  - .specify/templates/tasks-template.md ✅ aligned (phase structure unaffected)
+Follow-up TODOs:
+  - On feature 007 plan re-run, verify Principle IV.b (no secrets in client bundle) is
+    enforced by the upcoming useApi.js / GeoContext.jsx wiring.
+  - Confirm test framework choice for the backend (currently NEEDS CLARIFICATION in plan.md).
 -->
 
 # Navara Constitution
@@ -77,21 +85,58 @@ keyframe specifically noted in the spec). Rules:
 damages the premium feel. The `prefers-reduced-motion` gate is a hard accessibility
 requirement.
 
-### IV. Frontend-Only Scope
+### IV. Frontend / Backend Separation
 
-This project is a frontend-only application. The following are PROHIBITED:
+The project is a two-tier system: a public React SPA (`frontend/`) and a first-party
+Node.js + Express + MySQL backend (`backend/`). Each tier has a strict boundary that MUST
+be honored.
 
-- Any server-side runtime code, API routes, or database connections.
-- Storing or processing form submissions outside of the approved third-party handler
-  (Formspree or EmailJS — decision TBD, either is acceptable).
-- Any direct use of `process.env` secrets beyond the build-time variables required by the
-  form handler SDK.
-- No portfolio page, no CMS integration, no authentication — these are explicitly out of
-  scope.
+**a. Frontend (React SPA) prohibitions**:
+- MUST NOT embed server secrets in the client bundle. Any value sourced from `process.env`
+  at build time MUST be safe to publish (e.g., the public API base URL). Database
+  credentials, JWT secrets, SMTP passwords, and Cloudinary `api_secret` MUST never be
+  imported into client code.
+- MUST NOT hold business logic that the API is the source of truth for. Lead validation,
+  authorization decisions, and content publishing rules live on the backend; the SPA only
+  renders and submits.
+- MUST NOT render admin UI on public routes. The admin dashboard MUST live behind a
+  protected route guard (`/dashboard/*`) and MUST NOT be discoverable from public navigation.
+- The contact form MUST submit to the first-party `POST /api/leads` endpoint. Use of
+  Formspree, EmailJS, or any other third-party form handler is OUT of scope for v2 and
+  MUST NOT be reintroduced.
 
-**Rationale**: Scope creep into backend concerns would introduce accidental complexity and
-security surface area. The contact form handler choice is intentionally deferred to
-implementation but MUST be a third-party service, not a custom endpoint.
+**b. Backend (Node/Express + MySQL) prohibitions**:
+- MUST NOT concatenate raw SQL strings. All database access MUST go through Sequelize
+  models or parameterized queries via the `mysql2` driver.
+- MUST NOT log secrets (JWT secret, SMTP password, Cloudinary `api_secret`) or full lead
+  PII (email, phone) at default log levels. Sensitive fields MUST be redacted or excluded.
+- MUST NOT serve admin endpoints without authentication middleware. Every route under
+  `/api/*/admin` and every write route on a content module MUST require a valid JWT.
+- MUST NOT write user uploads to the application server's local disk. All media MUST stream
+  to Cloudinary (or the project's approved object store) and only the resulting URL +
+  opaque identifier MUST be persisted in MySQL.
+- MUST NOT accept cross-origin requests from any origin other than the configured
+  `FRONTEND_ORIGIN`. CORS is enforced by whitelist, not wildcard.
+
+**c. Boundary discipline**:
+- The contract between the two tiers is the REST API surface documented in each feature's
+  `spec.md` (or `contracts/` once `/speckit.plan` Phase 1 is complete). Breaking changes to
+  the API contract MUST be flagged in the PR description.
+- The frontend MAY cache API responses in React context for the session (e.g., geo,
+  translations) but MUST NOT cache authenticated admin payloads in `localStorage` beyond
+  the JWT itself.
+
+**d. Authentication scope**:
+- Authentication is permitted for the **single agency admin only**. No multi-tenant, no
+  per-user roles, no public sign-up — these remain out of scope. If multi-user access
+  becomes a requirement, it requires a further constitutional amendment.
+
+**Rationale**: The product has outgrown a frontend-only build. Admin-managed content,
+first-party lead capture, geo-aware routing, and live translation edits all require a
+backend. This principle preserves the safety properties of the original Principle IV (no
+secret leakage, no SQL injection, no third-party form data leakage, no public admin
+surface) while permitting the architecture the product now needs. The boundary is enforced
+by Constitution Check on every plan and by code review on every PR.
 
 ### V. Bilingual-First
 
@@ -105,9 +150,16 @@ complete. Specifically:
 - Translation files MUST be maintained in both `en` and `ar` locales from the start —
   `ar` entries may use placeholder copy initially but MUST not be omitted.
 - The language toggle (`EN | AR`) MUST be present and functional in the Navbar.
+- When the backend serves translations via `GET /api/translations/:lang`, both `en` and
+  `ar` rows MUST exist; partial-language deploys are PROHIBITED. Admin edits MAY use
+  partial payloads (deep-merged server-side) but MUST NOT delete keys without explicit
+  intent.
+- Admin-only surfaces (dashboard UI, admin-bound emails like new-lead notifications) are
+  EXEMPT from the i18n requirement and MAY be English-only.
 
 **Rationale**: Egypt and KSA are both Arabic-speaking markets. Retrofitting RTL support
-after component development is extremely costly; it MUST be built in from the start.
+after component development is extremely costly; it MUST be built in from the start. The
+backend now controls translation delivery, so the bilingual contract extends to the API.
 
 ## Performance & SEO Standards
 
@@ -124,6 +176,13 @@ Images MUST use lazy loading (`loading="lazy"`) except above-the-fold hero image
 No third-party script MUST block the main thread — analytics and chat widgets (if added
 later) MUST be deferred.
 
+**Backend performance baselines** (introduced in v2.0.0):
+- Public read endpoints SHOULD respond in < 300 ms p95 on warm cache.
+- Lead capture (`POST /api/leads`) MUST return success within 1 s; email dispatch is
+  asynchronous to the response and MUST NOT block it.
+- Geo lookup endpoint SHOULD return a usable response (including fallback) in < 800 ms
+  including the upstream third-party call.
+
 ## Development Workflow
 
 - **Branching**: Each feature MUST be developed on a dedicated branch created by
@@ -131,17 +190,25 @@ later) MUST be deferred.
 - **Commits**: Atomic commits after each logical unit of work; no "WIP" commits on
   feature branches.
 - **Linting**: ESLint + Prettier MUST pass (`npm run lint`) before any commit. CI
-  violations block merge.
+  violations block merge. Backend code MUST be linted with the same tooling extended for
+  Node globals.
 - **Dev server testing**: All UI changes MUST be visually verified in both `ltr` (EN) and
   `rtl` (AR) modes, and at mobile (375px), tablet (768px), and desktop (1280px)
   breakpoints before marking a task complete.
+- **Backend testing**: All new API endpoints MUST have at least one integration test
+  exercising the happy path and one exercising the primary failure mode (auth failure for
+  protected routes; validation failure for write routes).
+- **Migrations**: Sequelize migrations MUST be run in CI on a fresh database before merge
+  to main, to catch broken or out-of-order migrations.
+- **Secrets**: No `.env` file MUST ever be committed. `.env.example` MUST list every
+  required key with a safe placeholder.
 - **No pricing, no package names**: A pre-commit or PR review MUST check that no strings
   matching service tiers or price figures appear in rendered output.
 
 ## Governance
 
 This constitution supersedes all other practice documents and verbal agreements for the
-Navara frontend project. Amendments require:
+Navara project. Amendments require:
 
 1. A documented rationale explaining why the change is necessary.
 2. An updated version number following semantic versioning (MAJOR: principle removal or
@@ -151,6 +218,8 @@ Navara frontend project. Amendments require:
 
 All implementation plans (`/speckit.plan`) MUST include a **Constitution Check** gate that
 verifies compliance with all five principles before Phase 0 research begins. Plans that
-violate scope (Principle IV) or skip bilingual wiring (Principle V) MUST be rejected.
+violate Principle IV (Frontend / Backend Separation) — for example, by leaking secrets
+into the client bundle, bypassing the auth middleware on an admin route, or writing user
+uploads to local disk — or that skip bilingual wiring (Principle V) MUST be rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-04-13 | **Last Amended**: 2026-04-13
+**Version**: 2.0.0 | **Ratified**: 2026-04-13 | **Last Amended**: 2026-04-30

@@ -1,0 +1,1121 @@
+openapi: 3.1.0
+info:
+  title: Navara Backend API
+  version: 1.0.0
+  description: |
+    REST API for the Navara marketing site and admin dashboard.
+    See spec.md (007-navara-backend) for product context and plan.md for the
+    implementation strategy.
+
+    ## Auth
+    Protected routes require a JWT in the `Authorization: Bearer <token>` header.
+    Tokens are obtained via `POST /api/auth/login` and expire after 7 days.
+
+    ## Errors
+    Errors return a JSON body `{ "error": "<human-readable message>" }` plus
+    optional `{ "details": [...] }` for validation failures.
+
+servers:
+  - url: http://localhost:3001/api
+    description: Local development
+  - url: https://navara.com/api
+    description: Production (subject to final domain)
+
+tags:
+  - name: Auth
+  - name: Leads (public)
+  - name: Leads (admin)
+  - name: Case Studies (public)
+  - name: Case Studies (admin)
+  - name: Testimonials (public)
+  - name: Testimonials (admin)
+  - name: Logos (public)
+  - name: Logos (admin)
+  - name: FAQ (public)
+  - name: FAQ (admin)
+  - name: Site Config
+  - name: Email Config
+  - name: Translations
+  - name: Upload
+  - name: Geo
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        details:
+          type: array
+          items: { type: string }
+
+    Lead:
+      type: object
+      required: [id, name, company, market, industry, email, status, submittedAt]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string, maxLength: 255 }
+        company: { type: string, maxLength: 255 }
+        market: { type: string, enum: [Egypt, KSA, Other] }
+        industry: { type: string, maxLength: 255 }
+        goal: { type: string, nullable: true, maxLength: 255 }
+        services:
+          type: array
+          nullable: true
+          items: { type: string }
+        budget: { type: string, nullable: true, maxLength: 100 }
+        phone: { type: string, nullable: true, maxLength: 50 }
+        email: { type: string, format: email, maxLength: 255 }
+        note: { type: string, nullable: true }
+        status: { type: string, enum: [new, reviewed, contacted, closed] }
+        submittedAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+
+    LeadCreate:
+      type: object
+      required: [name, company, market, industry, email]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        company: { type: string, minLength: 1, maxLength: 255 }
+        market: { type: string, enum: [Egypt, KSA, Other] }
+        industry: { type: string, minLength: 1, maxLength: 255 }
+        goal: { type: string, maxLength: 255 }
+        services:
+          type: array
+          items: { type: string }
+        budget: { type: string, maxLength: 100 }
+        phone: { type: string, maxLength: 50 }
+        email: { type: string, format: email, maxLength: 255 }
+        note: { type: string }
+        website:
+          type: string
+          description: |
+            Honeypot field. Bots fill it; humans don't see it. Server rejects
+            with 400 if non-empty. (Per R13.)
+
+    CaseStudy:
+      type: object
+      required: [id, client, title, industry, slug, status, sortOrder]
+      properties:
+        id: { type: integer }
+        client: { type: string, maxLength: 255 }
+        title: { type: string, maxLength: 255 }
+        industry: { type: string, maxLength: 255 }
+        market: { type: string, enum: [Egypt, KSA, Both], nullable: true }
+        services:
+          type: array
+          nullable: true
+          items: { type: string }
+        challenge: { type: string, nullable: true }
+        outcome: { type: string, nullable: true }
+        coverImage: { type: string, nullable: true, format: uri }
+        coverPublicId: { type: string, nullable: true }
+        accentColor: { type: string, default: '#FB6107', pattern: '^#[0-9A-Fa-f]{6}$' }
+        slug: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' }
+        status: { type: string, enum: [draft, published] }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CaseStudyCreate:
+      allOf:
+        - $ref: '#/components/schemas/CaseStudy'
+        - type: object
+          required: [client, title, industry, slug]
+
+    Testimonial:
+      type: object
+      required: [id, quote, author, status, sortOrder]
+      properties:
+        id: { type: integer }
+        quote: { type: string }
+        author: { type: string, maxLength: 255 }
+        title: { type: string, nullable: true, maxLength: 255 }
+        company: { type: string, nullable: true, maxLength: 255 }
+        industry: { type: string, nullable: true, maxLength: 255 }
+        rating: { type: integer, minimum: 1, maximum: 5, default: 5 }
+        photo: { type: string, nullable: true, format: uri }
+        photoPublicId: { type: string, nullable: true }
+        videoUrl: { type: string, nullable: true, format: uri }
+        videoPublicId: { type: string, nullable: true }
+        thumbnailUrl: { type: string, nullable: true, format: uri }
+        resultsBadge: { type: string, nullable: true, maxLength: 100 }
+        status: { type: string, enum: [draft, published] }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Logo:
+      type: object
+      required: [id, name, type, sortOrder]
+      properties:
+        id: { type: integer }
+        name: { type: string, maxLength: 255 }
+        type: { type: string, enum: [client, partner] }
+        image: { type: string, nullable: true, format: uri }
+        publicId: { type: string, nullable: true }
+        url: { type: string, nullable: true, format: uri }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    LogosByType:
+      type: object
+      required: [client, partner]
+      properties:
+        client:
+          type: array
+          items: { $ref: '#/components/schemas/Logo' }
+        partner:
+          type: array
+          items: { $ref: '#/components/schemas/Logo' }
+
+    FaqItem:
+      type: object
+      required: [id, questionEn, answerEn, questionAr, answerAr, enabled, sortOrder]
+      properties:
+        id: { type: integer }
+        questionEn: { type: string }
+        answerEn: { type: string }
+        questionAr: { type: string }
+        answerAr: { type: string }
+        enabled: { type: boolean }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SiteConfig:
+      type: object
+      properties:
+        global:
+          type: object
+          properties:
+            linkedinUrl: { type: string, nullable: true, format: uri }
+            instagramUrl: { type: string, nullable: true, format: uri }
+            emailContact: { type: string, nullable: true, format: email }
+            metaTitle: { type: string, nullable: true }
+            metaDescription: { type: string, nullable: true }
+        eg:
+          $ref: '#/components/schemas/MarketConfig'
+        ksa:
+          $ref: '#/components/schemas/MarketConfig'
+
+    MarketConfig:
+      type: object
+      properties:
+        phone: { type: string, nullable: true }
+        whatsapp: { type: string, nullable: true }
+        office: { type: string, nullable: true }
+        hours: { type: string, nullable: true }
+        ctaSubtext: { type: string, nullable: true }
+        calLink: { type: string, nullable: true }
+
+    EmailConfig:
+      type: object
+      properties:
+        smtpHost: { type: string, nullable: true }
+        smtpPort: { type: integer, default: 465 }
+        smtpSecure: { type: boolean, default: true }
+        smtpUser: { type: string, nullable: true }
+        smtpPass:
+          type: string
+          nullable: true
+          description: |
+            Always returned masked as "••••••••" on GET. On PUT, sending the
+            mask value preserves the existing password; any other value
+            (including an empty string) overwrites it.
+        fromName: { type: string, default: Navara }
+        fromEmail: { type: string, nullable: true, format: email }
+        notifyEmail: { type: string, nullable: true, format: email }
+
+    Translation:
+      type: object
+      required: [lang, keys]
+      properties:
+        lang: { type: string, enum: [en, ar] }
+        keys:
+          type: object
+          additionalProperties: true
+
+    GeoResponse:
+      type: object
+      required: [market, config]
+      properties:
+        market: { type: string, enum: [Egypt, KSA] }
+        config: { $ref: '#/components/schemas/MarketConfig' }
+
+    UploadResponse:
+      type: object
+      required: [url, publicId]
+      properties:
+        url: { type: string, format: uri }
+        publicId: { type: string }
+        thumbnailUrl:
+          type: string
+          format: uri
+          description: Only present for video uploads.
+
+  responses:
+    Unauthorized:
+      description: Missing, malformed, or expired JWT.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadRequest:
+      description: Validation failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Too many requests from this IP.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+paths:
+  # ─────────────────────────────────────────────────────── Auth
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Admin login
+      description: |
+        Compares username + password against env-stored credentials. Returns a
+        7-day JWT on success. Rate limited to 5 req/min/IP (FR-004, R4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresIn]
+                properties:
+                  token: { type: string }
+                  expiresIn: { type: string, example: '7d' }
+        '401':
+          description: Invalid credentials.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  # ─────────────────────────────────────────────────────── Leads
+  /leads:
+    post:
+      tags: [Leads (public)]
+      summary: Submit contact form (public)
+      description: |
+        Persists the lead and triggers an async notification email. Email
+        failure does NOT block the response (FR-010, R7). Honeypot field
+        `website` rejects bots with 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeadCreate' }
+      responses:
+        '201':
+          description: Lead created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, id]
+                properties:
+                  success: { type: boolean, const: true }
+                  id: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    get:
+      tags: [Leads (admin)]
+      summary: List leads (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [new, reviewed, contacted, closed] }
+        - in: query
+          name: market
+          schema: { type: string, enum: [Egypt, KSA, Other] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Paginated leads, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [leads, total, page, pages]
+                properties:
+                  leads:
+                    type: array
+                    items: { $ref: '#/components/schemas/Lead' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pages: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /leads/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [Leads (admin)]
+      summary: Get a single lead (admin)
+      description: Sets `readAt` on first open.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Lead detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lead' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Leads (admin)]
+      summary: Delete a lead (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /leads/{id}/status:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [Leads (admin)]
+      summary: Update lead status (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [new, reviewed, contacted, closed] }
+      responses:
+        '200':
+          description: Updated lead.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lead' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────────────────────────────────────────────── Case Studies
+  /case-studies:
+    get:
+      tags: [Case Studies (public)]
+      summary: List published case studies (public)
+      responses:
+        '200':
+          description: Published case studies, sorted by sortOrder asc.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CaseStudy' }
+    post:
+      tags: [Case Studies (admin)]
+      summary: Create a case study (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseStudyCreate' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseStudy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /case-studies/admin:
+    get:
+      tags: [Case Studies (admin)]
+      summary: List ALL case studies including drafts (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All case studies.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CaseStudy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /case-studies/{slug}:
+    parameters:
+      - in: path
+        name: slug
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Case Studies (public)]
+      summary: Get published case study by slug (public)
+      responses:
+        '200':
+          description: Case study detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseStudy' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /case-studies/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Case Studies (admin)]
+      summary: Update a case study (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseStudy' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseStudy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Case Studies (admin)]
+      summary: Delete a case study (admin)
+      description: Also destroys cover image on Cloudinary if present.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /case-studies/{id}/order:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [Case Studies (admin)]
+      summary: Update case study sort order (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: integer }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseStudy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────────────────────────────────────────────── Testimonials
+  /testimonials:
+    get:
+      tags: [Testimonials (public)]
+      summary: List published testimonials (public)
+      responses:
+        '200':
+          description: Published testimonials, sorted by sortOrder.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Testimonial' }
+    post:
+      tags: [Testimonials (admin)]
+      summary: Create a testimonial (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Testimonial' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Testimonial' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /testimonials/admin:
+    get:
+      tags: [Testimonials (admin)]
+      summary: List ALL testimonials including drafts (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All testimonials.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Testimonial' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /testimonials/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Testimonials (admin)]
+      summary: Update a testimonial (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Testimonial' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Testimonial' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Testimonials (admin)]
+      summary: Delete a testimonial (admin)
+      description: Destroys photo + video Cloudinary assets if present.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /testimonials/{id}/order:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [Testimonials (admin)]
+      summary: Update testimonial sort order (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: integer }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Testimonial' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────────────────────────────────────────────── Logos
+  /logos:
+    get:
+      tags: [Logos (public)]
+      summary: List logos split by type (public)
+      responses:
+        '200':
+          description: Logos grouped by type, each list sorted by sortOrder.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LogosByType' }
+    post:
+      tags: [Logos (admin)]
+      summary: Create a logo (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Logo' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Logo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /logos/admin:
+    get:
+      tags: [Logos (admin)]
+      summary: List ALL logos (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All logos as a flat list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Logo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /logos/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Logos (admin)]
+      summary: Update a logo (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Logo' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Logo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Logos (admin)]
+      summary: Delete a logo (admin)
+      description: Destroys Cloudinary asset if publicId is set; skipped for external CDN logos.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /logos/{id}/order:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [Logos (admin)]
+      summary: Update logo sort order (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: integer }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Logo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────────────────────────────────────────────── FAQ
+  /faq:
+    get:
+      tags: [FAQ (public)]
+      summary: List enabled FAQ items (public)
+      responses:
+        '200':
+          description: Enabled FAQ items, sorted by sortOrder.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FaqItem' }
+    post:
+      tags: [FAQ (admin)]
+      summary: Create an FAQ item (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FaqItem' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaqItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /faq/admin:
+    get:
+      tags: [FAQ (admin)]
+      summary: List ALL FAQ items (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: All FAQ items, sorted by sortOrder.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FaqItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /faq/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [FAQ (admin)]
+      summary: Update an FAQ item (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FaqItem' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaqItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [FAQ (admin)]
+      summary: Delete an FAQ item (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /faq/{id}/order:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    patch:
+      tags: [FAQ (admin)]
+      summary: Update FAQ sort order (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: integer }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaqItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ─────────────────────────────────────────────────────── Site Config
+  /site-config:
+    get:
+      tags: [Site Config]
+      summary: Get site config (public)
+      responses:
+        '200':
+          description: Site config with global + per-market blocks.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteConfig' }
+    put:
+      tags: [Site Config]
+      summary: Update site config (admin)
+      description: |
+        Partial update — unspecified fields preserved (FR-021). Body may be
+        any nested subset of SiteConfig; route handler flattens, fetches
+        current row, deep-merges, and upserts.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiteConfig' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /site-config/admin:
+    get:
+      tags: [Site Config]
+      summary: Get site config (admin variant)
+      description: Identical payload to public; signals admin intent for logging.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Site config.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ─────────────────────────────────────────────────────── Email Config
+  /email-config:
+    get:
+      tags: [Email Config]
+      summary: Get email config (admin)
+      description: smtpPass is masked as "••••••••".
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Email config (masked password).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Email Config]
+      summary: Update email config (admin)
+      description: |
+        If smtpPass equals the mask "••••••••", it is NOT overwritten.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailConfig' }
+      responses:
+        '200':
+          description: Updated (masked password).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /email-config/test:
+    post:
+      tags: [Email Config]
+      summary: Send a test email (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Test email sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+        '400':
+          description: Send failed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ─────────────────────────────────────────────────────── Translations
+  /translations/{lang}:
+    parameters:
+      - in: path
+        name: lang
+        required: true
+        schema: { type: string, enum: [en, ar] }
+    get:
+      tags: [Translations]
+      summary: Get translation tree (public)
+      responses:
+        '200':
+          description: Translation row for the language.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Translations]
+      summary: Update translations (admin) — deep merge
+      description: Partial payload deep-merges into existing tree (FR-025, R11).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keys]
+              properties:
+                keys:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Translation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /translations/seed:
+    post:
+      tags: [Translations]
+      summary: One-time seed of translation collection (admin)
+      description: |
+        Accepts the existing en.json and ar.json contents. Disabled or
+        removed after first run.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [en, ar]
+              properties:
+                en: { type: object, additionalProperties: true }
+                ar: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Seeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ─────────────────────────────────────────────────────── Upload
+  /upload:
+    post:
+      tags: [Upload]
+      summary: Upload an image, video, or logo (admin)
+      description: |
+        Streams via Multer memoryStorage + multer-storage-cloudinary directly to
+        Cloudinary — no temp disk write (Constitution IV.b).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: type
+          required: true
+          schema: { type: string, enum: [image, video, logo] }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Uploaded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadResponse' }
+        '400':
+          description: Invalid file type or missing file.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413':
+          description: File too large.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ─────────────────────────────────────────────────────── Geo
+  /geo:
+    get:
+      tags: [Geo]
+      summary: Detect visitor's market (public)
+      description: |
+        Resolves req.ip to a country via ip-api.com, returns matching market
+        config. Falls back to Egypt on any failure (FR-029, FR-030, R8).
+        Cached per-IP for 24h via in-memory LRU.
+      responses:
+        '200':
+          description: Geo + market config.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GeoResponse' }

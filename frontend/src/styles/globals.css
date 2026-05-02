@@ -5,7 +5,7 @@
    ============================================================ */
 
 @theme {
-  /* Color tokens */
+  /* Color tokens — original design system (other pages) */
   --color-navara-blue: #001192;
   --color-navara-orange: #FB6107;
   --color-navara-turquoise: #06AED5;
@@ -13,58 +13,63 @@
   --color-navara-dark: #0C0F0A;
   --color-navara-light: #F9FAFB;
 
-  /* Font families */
+  /* Font families — original design system */
   --font-glancyr: 'Glancyr', sans-serif;
   --font-sherika: 'Sherika', sans-serif;
+
+  /* v2 Brand Colors */
+  --color-primary-dark-blue: #060078;
+  --color-primary-cyan: #03c9e0;
+  --color-secondary-purple: #52379f;
+  --color-gradient-pink: #ffa5cd;
+  --color-gradient-light-blue: #c6cbe1;
+  --color-bg-light: #f8f9fa;
+  --color-text-dark: #1a1a1a;
+  --color-text-gray: #6b7280;
+
+  /* v2 Font families */
+  --font-handicrafts: 'Sherika', sans-serif;
+  --font-somar: 'Somar Sans', sans-serif;
+  --font-palestine: 'Palestine', 'Somar Sans', sans-serif;
 }
 
 /* ============================================================
-   @font-face — Glancyr (Heading + Button font)
-   Variable font covering weights 100–900 in a single file.
+   @font-face — Glancyr (heading font)
    ============================================================ */
-
 @font-face {
   font-family: 'Glancyr';
-  src: url('../assets/fonts/Glancyr-Variable.ttf') format('truetype');
+  src: url('../assets/fonts/Old-Fonts/Glancyr Variable-VF.ttf') format('truetype');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 /* ============================================================
-   @font-face — Sherika (Body font)
+   @font-face — Sherika (primary English font)
    ============================================================ */
-
 @font-face {
   font-family: 'Sherika';
-  src: url('../assets/fonts/Sherika-Light.ttf') format('truetype');
-  font-weight: 300;
+  src: url('../assets/fonts/Old-Fonts/sherika/Sherika Variable.ttf') format('truetype');
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Sherika';
-  src: url('../assets/fonts/Sherika-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
+  src: url('../assets/fonts/Old-Fonts/sherika/Sherika Italic Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Sherika';
-  src: url('../assets/fonts/Sherika-Medium.ttf') format('truetype');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Sherika';
-  src: url('../assets/fonts/Sherika-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+/* ============================================================
+   Arabic font override — Somar Sans for all text in RTL mode.
+   The Year of Handicrafts has no Arabic glyphs, so any element
+   using font-handicrafts falls back to Somar Sans when dir=rtl.
+   ============================================================ */
+[dir="rtl"] .font-handicrafts {
+  font-family: 'Somar Sans', sans-serif;
 }
 
 /* ============================================================
@@ -75,6 +80,97 @@
   font-family: 'Sherika-Arabic';
   src: local('Noto Sans Arabic'), local('Arabic Typesetting'), local('sans-serif');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* ============================================================
+   @font-face — The Year of Handicrafts (v2 display/headline font)
+   ============================================================ */
+@font-face {
+  font-family: 'The Year of Handicrafts';
+  src: url('../assets/fonts/TheYearofHandicrafts-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'The Year of Handicrafts';
+  src: url('../assets/fonts/TheYearofHandicrafts-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'The Year of Handicrafts';
+  src: url('../assets/fonts/TheYearofHandicrafts-SemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'The Year of Handicrafts';
+  src: url('../assets/fonts/TheYearofHandicrafts-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'The Year of Handicrafts';
+  src: url('../assets/fonts/TheYearofHandicrafts-Black.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
+   @font-face — Somar Sans (v2 body/subheading font)
+   Note: subfolder name contains spaces — URL must stay quoted.
+   ============================================================ */
+@font-face {
+  font-family: 'Somar Sans';
+  src: url('../assets/fonts/somar-sans which will be used frequently under the headlines/SomarSans-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Somar Sans';
+  src: url('../assets/fonts/somar-sans which will be used frequently under the headlines/SomarSans-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Somar Sans';
+  src: url('../assets/fonts/somar-sans which will be used frequently under the headlines/SomarSans-SemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Somar Sans';
+  src: url('../assets/fonts/somar-sans which will be used frequently under the headlines/SomarSans-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
+   @font-face — Palestine (v2 Arabic font)
+   Note: filename contains parentheses and space — URL stays quoted.
+   ============================================================ */
+@font-face {
+  font-family: 'Palestine';
+  src: url('../assets/fonts/ALFONT_COM_PALESTINE-REGULAR (2).TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* ============================================================
@@ -97,7 +193,7 @@ html {
 }
 
 body {
-  font-family: 'Sherika', 'Sherika-Arabic', sans-serif;
+  font-family: 'Somar Sans', sans-serif;
   font-weight: 400;
   color: #0C0F0A;
   background-color: #FFFFFF;
@@ -107,6 +203,14 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: 'Glancyr', sans-serif;
+}
+
+/* ============================================================
+   Heading shine — sweeps a bright highlight across gradient text
+   ============================================================ */
+@keyframes headingShine {
+  0%   { background-position: 200% center; }
+  100% { background-position: -50% center; }
 }
 
 /* ============================================================
@@ -181,6 +285,7 @@ h1, h2, h3, h4, h5, h6 {
   transition: clip-path 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+
 /* ============================================================
    Reduced motion overrides for all new CSS animations
    ============================================================ */
@@ -244,6 +349,111 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (prefers-reduced-motion: reduce) {
   .spark-border { animation: none; }
+}
+
+/* ============================================================
+   Frame glow border — phone-wrap style rotating conic gradient.
+   Used as an outer layer behind a rounded inner container.
+   ============================================================ */
+@property --frame-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes frame-spin {
+  to { --frame-angle: 360deg; }
+}
+
+.frame-glow {
+  background: conic-gradient(
+    from var(--frame-angle),
+    rgba(3, 201, 224, 0.9) 0%,
+    rgba(255, 165, 205, 0.7) 25%,
+    rgba(82, 55, 159, 0.8) 50%,
+    rgba(6, 0, 120, 0.6) 75%,
+    rgba(3, 201, 224, 0.9) 100%
+  );
+  animation: frame-spin 5s linear infinite;
+  will-change: background;
+}
+
+/* Disable the heavy conic-gradient spin on mobile to prevent jank */
+@media (max-width: 767px) {
+  .frame-glow {
+    animation: none;
+    background: conic-gradient(
+      from 120deg,
+      rgba(3, 201, 224, 0.85),
+      rgba(82, 55, 159, 0.75),
+      rgba(255, 165, 205, 0.6),
+      rgba(3, 201, 224, 0.85)
+    );
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-glow {
+    animation: none;
+    background: conic-gradient(
+      from 45deg,
+      rgba(3, 201, 224, 0.9),
+      rgba(255, 165, 205, 0.7),
+      rgba(82, 55, 159, 0.8)
+    );
+    will-change: auto;
+  }
+}
+
+/* ============================================================
+   Services strip shimmer sweep (triggered on hover)
+   ============================================================ */
+@keyframes shimmerSweepLTR {
+  0%   { transform: translateX(-150%); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateX(250%);  opacity: 0; }
+}
+
+@keyframes shimmerSweepRTL {
+  0%   { transform: translateX(150%);  opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateX(-250%); opacity: 0; }
+}
+
+.shimmer-line {
+  position: absolute;
+  inset-block: 0;
+  width: 45%;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transform: translateX(-150%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 38%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.04) 62%,
+    transparent 100%
+  );
+}
+
+.service-strip:hover .shimmer-line {
+  animation: shimmerSweepLTR 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.service-strip.shimmer-rtl:hover .shimmer-line {
+  animation: shimmerSweepRTL 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-strip:hover .shimmer-line,
+  .service-strip.shimmer-rtl:hover .shimmer-line {
+    animation: none;
+  }
 }
 
 /* ============================================================

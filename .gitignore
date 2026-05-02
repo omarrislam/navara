@@ -1,2 +1,25 @@
 __pycache__/
 *.py[cod]
+
+# Node / backend
+node_modules/
+backend/.env
+backend/.env.local
+backend/coverage/
+backend/*.log
+
+# Frontend env (project-base URL config — not secret but personal)
+frontend/.env
+frontend/.env.local
+
+# OS / editor crud
+.DS_Store
+Thumbs.db
+~$*
+
+# Large archives — never commit
+*.zip
+
+# Ad-hoc dev artefacts (puppeteer screenshots, throwaway scripts)
+frontend/ss_*.png
+frontend/take_*.mjs

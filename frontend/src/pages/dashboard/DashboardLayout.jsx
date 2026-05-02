@@ -3,9 +3,10 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Inbox, Folder, MessageSquare, Image,
   HelpCircle, Settings, Globe, LogOut, Menu, X, Bell, User,
-  ChevronRight,
+  ChevronRight, ArrowLeft,
 } from 'lucide-react'
 import logo from '../../assets/images/navara-logo-white-200w.png'
+import { useAuth } from '../../contexts/AuthContext'
 
 const NAV_GROUPS = [
   {
@@ -55,6 +56,12 @@ function SidebarLink({ to, label, icon: Icon, end }) {
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const navigate = useNavigate()
+  const { logout } = useAuth()
+
+  function handleLogout() {
+    logout()
+    navigate('/dashboard/login', { replace: true })
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
@@ -101,14 +108,21 @@ export default function DashboardLayout() {
           ))}
         </nav>
 
-        {/* Footer: back to site + user */}
+        {/* Footer: back to site + sign out + user */}
         <div className="p-3 border-t border-white/10 space-y-1 flex-shrink-0">
           <button
             onClick={() => navigate('/')}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/60 hover:text-white hover:bg-white/10 transition-colors"
           >
-            <LogOut size={15} />
+            <ArrowLeft size={15} />
             <span>Back to Website</span>
+          </button>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <LogOut size={15} />
+            <span>Sign Out</span>
           </button>
           <div className="flex items-center gap-3 px-3 py-2.5">
             <div className="w-7 h-7 rounded-full bg-navara-turquoise flex items-center justify-center flex-shrink-0">

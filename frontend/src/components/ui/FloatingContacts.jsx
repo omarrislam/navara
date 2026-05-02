@@ -2,7 +2,18 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Phone, MessageCircle } from 'lucide-react'
-import { WHATSAPP_FULL_URL, PHONE_NUMBER, PHONE_DISPLAY, LINKEDIN_URL, INSTAGRAM_URL } from '../../config/links'
+import { WHATSAPP_FULL_URL, PHONE_NUMBER, PHONE_DISPLAY, LINKEDIN_URL, INSTAGRAM_URL, WHATSAPP_MESSAGE } from '../../config/links'
+import { useGeo } from '../../contexts/GeoContext'
+import { useApi } from '../../hooks/useApi'
+
+function digitsOnly(value) {
+  return (value || '').replace(/[^\d]/g, '')
+}
+function buildWhatsappUrl(number) {
+  const digits = digitsOnly(number)
+  if (!digits) return null
+  return `https://wa.me/${digits}?text=${WHATSAPP_MESSAGE}`
+}
 
 function InstagramIcon({ size = 18 }) {
   return (
@@ -24,11 +35,11 @@ function LinkedinIcon({ size = 18 }) {
   )
 }
 
-function SideTab({ href, label, icon: Icon, bg, ringColor, side, motionProps, transition, hoverLabel, topStyle }) {
+function SideTab({ href, label, icon: Icon, bg, ringColor, side, motionProps, transition, hoverLabel, topStyle, mobileHide = false }) {
   const isLeft = side === 'left'
   const roundedClass = isLeft ? 'rounded-r-full' : 'rounded-l-full'
   const edgeClass = isLeft ? 'left-0' : 'right-0'
-  const innerPad = isLeft ? 'pl-1 pr-3' : 'pr-1 pl-3'
+  const innerPad = isLeft ? 'sm:pl-1 sm:pr-3 pl-0.5 pr-2' : 'sm:pr-1 sm:pl-3 pr-0.5 pl-2'
   const labelClass = isLeft ? 'ml-2' : 'mr-2 order-first'
 
   return (
@@ -40,24 +51,27 @@ function SideTab({ href, label, icon: Icon, bg, ringColor, side, motionProps, tr
       {...motionProps}
       transition={transition}
       className={`
-        fixed z-40 -translate-y-1/2 group flex items-center
+        fixed z-40 -translate-y-1/2 group items-center cursor-pointer
+        ${mobileHide ? 'hidden sm:flex' : 'flex'}
         ${edgeClass} ${roundedClass} ${innerPad}
         ${bg} text-white shadow-xl hover:shadow-2xl
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white
         focus-visible:ring-offset-2 ${ringColor}
-        transition-shadow duration-200
+        transition-shadow duration-200 py-1.5 sm:py-2.5
       `}
-      style={{ top: topStyle, paddingTop: '0.625rem', paddingBottom: '0.625rem' }}
+      style={{ top: topStyle }}
     >
-      <span className="flex items-center justify-center w-9 h-9 bg-white/15 rounded-full shrink-0">
-        <Icon size={18} aria-hidden="true" />
+      <span className="flex items-center justify-center w-6 h-6 sm:w-9 sm:h-9 bg-white/15 rounded-full shrink-0">
+        <span className="sm:hidden"><Icon size={12} aria-hidden="true" /></span>
+        <span className="hidden sm:block"><Icon size={18} aria-hidden="true" /></span>
       </span>
       {hoverLabel && (
         <span
           className={`
             overflow-hidden max-w-0 group-hover:max-w-[9rem]
             transition-[max-width] duration-300 ease-out
-            font-glancyr text-sm font-semibold whitespace-nowrap
+            font-somar text-sm font-semibold whitespace-nowrap
+            hidden sm:inline
             ${labelClass}
           `}
         >
@@ -76,6 +90,16 @@ export default function FloatingContacts() {
   const shouldReduceMotion = useReducedMotion()
   const [visible, setVisible] = useState(false)
   const isRTL = i18n.language === 'ar'
+
+  // Live phone/WhatsApp from geo-detected market; site-wide social URLs from site-config
+  const { config: geoConfig } = useGeo()
+  const { data: siteConfig } = useApi('/api/site-config')
+
+  const phoneRaw = geoConfig?.phone || PHONE_NUMBER
+  const phoneDisplay = geoConfig?.phone || PHONE_DISPLAY
+  const whatsappUrl = buildWhatsappUrl(geoConfig?.whatsapp) || WHATSAPP_FULL_URL
+  const linkedinUrl = siteConfig?.global?.linkedinUrl || LINKEDIN_URL
+  const instagramUrl = siteConfig?.global?.instagramUrl || INSTAGRAM_URL
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > SCROLL_THRESHOLD)
@@ -104,7 +128,7 @@ export default function FloatingContacts() {
         <>
           {/* Phone — left */}
           <SideTab
-            href={`tel:${PHONE_NUMBER}`}
+            href={`tel:${digitsOnly(phoneRaw) || PHONE_NUMBER}`}
             label={t('floatingContacts.phone')}
             icon={Phone}
             bg="bg-navara-blue"
@@ -112,13 +136,13 @@ export default function FloatingContacts() {
             side={phoneSide}
             motionProps={phoneMotion}
             transition={{ ...spring, delay: 0.05 }}
-            hoverLabel={PHONE_DISPLAY}
+            hoverLabel={phoneDisplay}
             topStyle="50%"
           />
 
           {/* WhatsApp — right top */}
           <SideTab
-            href={WHATSAPP_FULL_URL}
+            href={whatsappUrl}
             label={t('floatingContacts.whatsapp')}
             icon={MessageCircle}
             bg="bg-[#25D366]"
@@ -132,7 +156,7 @@ export default function FloatingContacts() {
 
           {/* Instagram — right middle */}
           <SideTab
-            href={INSTAGRAM_URL}
+            href={instagramUrl}
             label={t('floatingContacts.instagram')}
             icon={InstagramIcon}
             bg="bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#FCB045]"
@@ -146,7 +170,7 @@ export default function FloatingContacts() {
 
           {/* LinkedIn — right bottom */}
           <SideTab
-            href={LINKEDIN_URL}
+            href={linkedinUrl}
             label={t('floatingContacts.linkedin')}
             icon={LinkedinIcon}
             bg="bg-[#0A66C2]"

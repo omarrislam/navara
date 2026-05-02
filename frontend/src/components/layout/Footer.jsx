@@ -17,26 +17,32 @@ const InstagramIcon = ({ size = 16 }) => (
     <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" stroke="none" />
   </svg>
 )
-import { WHATSAPP_FULL_URL } from '../../config/links'
-import logo from '../../assets/images/navara-logo-white-200w.png'
+import { WHATSAPP_FULL_URL, WHATSAPP_MESSAGE, LINKEDIN_URL, INSTAGRAM_URL } from '../../config/links'
 import PhotoBackdrop from '../ui/PhotoBackdrop'
+import { useGeo } from '../../contexts/GeoContext'
+import { useApi } from '../../hooks/useApi'
+
+function buildWhatsappUrl(number) {
+  const digits = (number || '').replace(/[^\d]/g, '')
+  return digits ? `https://wa.me/${digits}?text=${WHATSAPP_MESSAGE}` : null
+}
 
 export default function Footer() {
   const { t } = useTranslation()
+  const { config: geoConfig } = useGeo()
+  const { data: siteConfig } = useApi('/api/site-config')
+
+  const whatsappUrl = buildWhatsappUrl(geoConfig?.whatsapp) || WHATSAPP_FULL_URL
+  const linkedinUrl = siteConfig?.global?.linkedinUrl || LINKEDIN_URL
+  const instagramUrl = siteConfig?.global?.instagramUrl || INSTAGRAM_URL
+  const contactEmail = siteConfig?.global?.emailContact || t('footer.connect.email')
 
   return (
-    <footer className="bg-navara-dark text-gray-400 relative overflow-hidden">
-      <PhotoBackdrop src="/brand/ab-texture.png" opacity={0.05} />
-      {/* Wave motif watermark (pass-three) — static, sits behind the logo watermark. */}
-      <img
-        src="/images/wave-pattern-02.png"
-        alt=""
-        aria-hidden="true"
-        className="absolute top-0 inset-x-0 w-full opacity-[0.05] pointer-events-none select-none"
-      />
+    <footer className="bg-primary-dark-blue text-gray-400 relative overflow-hidden">
+      <PhotoBackdrop src="/brand/AbstractBG/ab1.webp" opacity={0.04} />
       {/* Watermark logo */}
       <div className="absolute inset-0 flex items-center justify-end pe-8 pointer-events-none select-none" aria-hidden="true">
-        <img src={logo} alt="" className="h-48 w-auto opacity-[0.07]" />
+        <img src="/brand/navara-logo-icon-white.png" alt="" className="h-48 w-auto opacity-[0.07]" />
       </div>
 
       <div className="relative max-w-[1200px] mx-auto px-6 md:px-8 py-16">
@@ -44,19 +50,24 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Col 1: Logo + tagline */}
           <div>
-            <img src={logo} alt="Navara" className="h-10 w-auto mb-4" loading="lazy" />
-            <p className="font-sherika text-sm font-medium text-white mb-2">
+            <img
+              src="/brand/navara-logo-icon-white.png"
+              alt="Navara"
+              className="h-10 w-auto mb-4"
+              loading="lazy"
+            />
+            <p className="font-somar text-sm font-medium text-white mb-2">
               {t('footer.tagline')}
             </p>
-            <p className="font-sherika text-sm">{t('footer.description')}</p>
+            <p className="font-somar text-sm">{t('footer.description')}</p>
           </div>
 
           {/* Col 2: Services */}
           <div>
-            <h3 className="font-glancyr font-semibold text-white text-sm uppercase tracking-wider mb-4">
+            <h3 className="font-somar font-semibold text-white text-sm uppercase tracking-wider mb-4">
               {t('footer.services.heading')}
             </h3>
-            <ul className="space-y-2 text-sm font-sherika">
+            <ul className="space-y-2 text-sm font-somar">
               {[
                 'brandPresence',
                 'performance',
@@ -67,7 +78,7 @@ export default function Footer() {
                 <li key={key}>
                   <Link
                     to="/services"
-                    className="hover:text-navara-turquoise transition-colors"
+                    className="hover:text-primary-cyan transition-colors"
                   >
                     {t(`footer.services.${key}`)}
                   </Link>
@@ -78,10 +89,10 @@ export default function Footer() {
 
           {/* Col 3: Company */}
           <div>
-            <h3 className="font-glancyr font-semibold text-white text-sm uppercase tracking-wider mb-4">
+            <h3 className="font-somar font-semibold text-white text-sm uppercase tracking-wider mb-4">
               {t('footer.company.heading')}
             </h3>
-            <ul className="space-y-2 text-sm font-sherika">
+            <ul className="space-y-2 text-sm font-somar">
               {[
                 { key: 'about', href: '/about' },
                 { key: 'industries', href: '/industries' },
@@ -89,7 +100,7 @@ export default function Footer() {
                 { key: 'contact', href: '/contact' },
               ].map(({ key, href }) => (
                 <li key={key}>
-                  <Link to={href} className="hover:text-navara-turquoise transition-colors">
+                  <Link to={href} className="hover:text-primary-cyan transition-colors">
                     {t(`footer.company.${key}`)}
                   </Link>
                 </li>
@@ -99,18 +110,18 @@ export default function Footer() {
 
           {/* Col 4: Connect */}
           <div>
-            <h3 className="font-glancyr font-semibold text-white text-sm uppercase tracking-wider mb-4">
+            <h3 className="font-somar font-semibold text-white text-sm uppercase tracking-wider mb-4">
               {t('footer.connect.heading')}
             </h3>
-            <ul className="space-y-3 text-sm font-sherika">
+            <ul className="space-y-3 text-sm font-somar">
               <li>
                 <a
-                  href={WHATSAPP_FULL_URL}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 text-white hover:text-navara-turquoise transition-colors font-medium"
+                  className="group flex items-center gap-2 text-white hover:text-primary-cyan transition-colors font-medium"
                 >
-                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-navara-turquoise/20 transition-colors">
+                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-primary-cyan/20 transition-colors">
                     <MessageCircle size={15} aria-hidden="true" />
                   </span>
                   {t('footer.connect.whatsapp')}
@@ -118,13 +129,13 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://linkedin.com"
+                  href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 hover:text-navara-turquoise transition-colors"
+                  className="group flex items-center gap-2 hover:text-primary-cyan transition-colors"
                   aria-label={`${t('footer.connect.linkedin')} (opens in new tab)`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-navara-turquoise/20 transition-colors">
+                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-primary-cyan/20 transition-colors">
                     <LinkedinIcon size={15} />
                   </span>
                   {t('footer.connect.linkedin')}
@@ -132,13 +143,13 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://instagram.com"
+                  href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 hover:text-navara-turquoise transition-colors"
+                  className="group flex items-center gap-2 hover:text-primary-cyan transition-colors"
                   aria-label={`${t('footer.connect.instagram')} (opens in new tab)`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-navara-turquoise/20 transition-colors">
+                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-primary-cyan/20 transition-colors">
                     <InstagramIcon size={15} />
                   </span>
                   {t('footer.connect.instagram')}
@@ -146,13 +157,13 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={`mailto:${t('footer.connect.email')}`}
-                  className="group flex items-center gap-2 hover:text-navara-turquoise transition-colors"
+                  href={`mailto:${contactEmail}`}
+                  className="group flex items-center gap-2 hover:text-primary-cyan transition-colors"
                 >
-                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-navara-turquoise/20 transition-colors">
+                  <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-primary-cyan/20 transition-colors">
                     <Mail size={15} aria-hidden="true" />
                   </span>
-                  {t('footer.connect.email')}
+                  {contactEmail}
                 </a>
               </li>
             </ul>
@@ -160,7 +171,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-gray-700 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs font-sherika">
+        <div className="border-t border-gray-700 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs font-somar">
           <span>{t('footer.copyright')}</span>
           <span className="text-gray-500 text-end">{t('footer.adSpendNote')}</span>
         </div>
@@ -168,4 +179,3 @@ export default function Footer() {
     </footer>
   )
 }
-
