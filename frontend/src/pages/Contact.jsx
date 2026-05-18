@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Mail, MapPin, Clock, Calendar } from 'lucide-react'
 import FadeUp from '../components/animations/FadeUp'
 import PhotoBackdrop from '../components/ui/PhotoBackdrop'
+import PhoneInput from '../components/ui/PhoneInput'
 import { api, ApiError } from '../lib/api'
 import { useGeo } from '../contexts/GeoContext'
 import { useApi } from '../hooks/useApi'
@@ -24,12 +25,11 @@ const PageWrapper = ({ children }) => (
 const fade = (delay, reduced) =>
   reduced ? { duration: 0 } : { duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] }
 
-// Map form value (i18n key) → backend ENUM value
-const MARKET_TO_BACKEND = { egypt: 'Egypt', ksa: 'KSA', both: 'Other', other: 'Other' }
-// Inverse — backend market → default form value
-const BACKEND_TO_FORM_MARKET = { Egypt: 'egypt', KSA: 'ksa' }
+// The market field is no longer collected in the form — visitors don't need to self-classify.
+// We still send a `market` to the backend (it has a required enum column), derived from geo
+// detection so the lead row stays consistent and reportable.
+const GEO_TO_BACKEND_MARKET = { Egypt: 'Egypt', KSA: 'KSA' }
 
-const MARKET_OPTIONS = ['egypt', 'ksa', 'both', 'other']
 const INDUSTRY_OPTIONS = ['healthcare', 'ecommerce', 'servicesBusiness', 'realEstate', 'automotive', 'retail', 'multiBranch', 'other']
 const GOAL_OPTIONS = ['presence', 'leads', 'both', 'notSure']
 const SERVICES_OPTIONS = ['brandPresence', 'demandGeneration', 'growthPartner360']
@@ -233,24 +233,14 @@ export default function Contact() {
   const calLink = geoConfig?.calLink || null
   const calUrl = calLink ? `https://cal.com/${calLink}` : null
 
-  // Pre-fill the market dropdown with the geo-detected market.
-  // Only sets it when the form value is still empty so we don't clobber the user's choice.
-  const defaultMarket = BACKEND_TO_FORM_MARKET[geoMarket] || ''
+  // Geo-derived market (used silently in the payload; not shown in the form)
+  const derivedMarket = GEO_TO_BACKEND_MARKET[geoMarket] || 'Other'
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
-    defaultValues: { market: defaultMarket },
-  })
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm()
   const preferredDate = watch('preferredDate')
   const preferredSlot = watch('preferredSlot') // Exact ISO from Cal.com /v2/slots
+  const whatsappNumber = watch('whatsappNumber') || ''
   const [bookingResult, setBookingResult] = useState(null)
-
-  // Geo loads asynchronously — once it resolves, push the value into the form (only if user hasn't picked yet)
-  useEffect(() => {
-    if (defaultMarket && !watch('market')) {
-      setValue('market', defaultMarket)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultMarket])
 
   const onSubmit = async (data) => {
     setSubmitStatus('submitting')
@@ -266,11 +256,11 @@ export default function Contact() {
     const payload = {
       name: data.fullName,
       company: data.businessName,
-      market: MARKET_TO_BACKEND[data.market] || 'Other',
-      industry: data.industry || 'Other',
-      goal: data.primaryGoal || null,
+      market: derivedMarket,
+      industry: data.industry,
+      goal: data.primaryGoal,
       services: Array.isArray(data.servicesOfInterest) ? data.servicesOfInterest : (data.servicesOfInterest ? [data.servicesOfInterest] : []),
-      budget: data.budgetRange || null,
+      budget: data.budgetRange,
       phone: data.whatsappNumber || null,
       email: data.email,
       note: [data.briefNote, preferredDateTime ? `Preferred slot: ${preferredDateTime}` : null].filter(Boolean).join('\n'),
@@ -691,38 +681,33 @@ export default function Contact() {
                       </div>
 
                       <div>
-                        <label htmlFor="market" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.market')} *</label>
+                        <label htmlFor="industry" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.industry')} *</label>
                         <select
-                          id="market"
-                          className={`w-full bg-white border rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:ring-1 transition-colors ${errors.market ? 'border-red-400 focus:border-red-400 focus:ring-red-400/30' : 'border-gray-200 focus:border-primary-cyan focus:ring-primary-cyan/30'}`}
-                          {...register('market', { required: t('contact.validation.marketRequired') })}
+                          id="industry"
+                          className={`w-full bg-white border rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:ring-1 transition-colors ${errors.industry ? 'border-red-400 focus:border-red-400 focus:ring-red-400/30' : 'border-gray-200 focus:border-primary-cyan focus:ring-primary-cyan/30'}`}
+                          {...register('industry', { required: t('contact.validation.industryRequired') })}
                         >
-                          <option value="">{t('contact.form.marketPlaceholder')}</option>
-                          {MARKET_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>{t(`contact.form.marketOptions.${opt}`)}</option>
-                          ))}
-                        </select>
-                        {errors.market && <p role="alert" className="font-somar text-xs text-red-500 mt-1">{errors.market.message}</p>}
-                      </div>
-
-                      <div>
-                        <label htmlFor="industry" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.industry')}</label>
-                        <select id="industry" className="w-full bg-white border border-gray-200 rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:border-primary-cyan focus:ring-1 focus:ring-primary-cyan/30 transition-colors" {...register('industry')}>
                           <option value="">{t('contact.form.industryPlaceholder')}</option>
                           {INDUSTRY_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>{t(`contact.form.industryOptions.${opt}`)}</option>
                           ))}
                         </select>
+                        {errors.industry && <p role="alert" className="font-somar text-xs text-red-500 mt-1">{errors.industry.message}</p>}
                       </div>
 
                       <div>
-                        <label htmlFor="primaryGoal" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.primaryGoal')}</label>
-                        <select id="primaryGoal" className="w-full bg-white border border-gray-200 rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:border-primary-cyan focus:ring-1 focus:ring-primary-cyan/30 transition-colors" {...register('primaryGoal')}>
+                        <label htmlFor="primaryGoal" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.primaryGoal')} *</label>
+                        <select
+                          id="primaryGoal"
+                          className={`w-full bg-white border rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:ring-1 transition-colors ${errors.primaryGoal ? 'border-red-400 focus:border-red-400 focus:ring-red-400/30' : 'border-gray-200 focus:border-primary-cyan focus:ring-primary-cyan/30'}`}
+                          {...register('primaryGoal', { required: t('contact.validation.primaryGoalRequired') })}
+                        >
                           <option value="">{t('contact.form.primaryGoalPlaceholder')}</option>
                           {GOAL_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>{t(`contact.form.primaryGoalOptions.${opt}`)}</option>
                           ))}
                         </select>
+                        {errors.primaryGoal && <p role="alert" className="font-somar text-xs text-red-500 mt-1">{errors.primaryGoal.message}</p>}
                       </div>
 
                       <div>
@@ -742,22 +727,37 @@ export default function Contact() {
                       </div>
 
                       <div>
-                        <label htmlFor="budgetRange" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.budgetRange')}</label>
-                        <select id="budgetRange" className="w-full bg-white border border-gray-200 rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:border-primary-cyan focus:ring-1 focus:ring-primary-cyan/30 transition-colors" {...register('budgetRange')}>
+                        <label htmlFor="budgetRange" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.budgetRange')} *</label>
+                        <select
+                          id="budgetRange"
+                          className={`w-full bg-white border rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:ring-1 transition-colors ${errors.budgetRange ? 'border-red-400 focus:border-red-400 focus:ring-red-400/30' : 'border-gray-200 focus:border-primary-cyan focus:ring-primary-cyan/30'}`}
+                          {...register('budgetRange', { required: t('contact.validation.budgetRequired') })}
+                        >
                           <option value="">{t('contact.form.budgetPlaceholder')}</option>
                           {BUDGET_OPTIONS.map((opt) => (
                             <option key={opt} value={opt}>{t(`contact.form.budgetOptions.${opt}`)}</option>
                           ))}
                         </select>
+                        {errors.budgetRange && <p role="alert" className="font-somar text-xs text-red-500 mt-1">{errors.budgetRange.message}</p>}
                       </div>
 
                       <div>
                         <label htmlFor="whatsappNumber" className="block font-somar text-sm font-medium text-text-dark mb-1.5">{t('contact.form.whatsapp')} *</label>
+                        <PhoneInput
+                          id="whatsappNumber"
+                          value={whatsappNumber}
+                          onChange={(v) => setValue('whatsappNumber', v, { shouldValidate: true })}
+                          defaultCountry={derivedMarket === 'KSA' ? 'SA' : 'EG'}
+                          hasError={Boolean(errors.whatsappNumber)}
+                          ariaLabel={t('contact.form.whatsapp')}
+                        />
+                        {/* Register the resolved E.164 value with validation. PhoneInput drives setValue above. */}
                         <input
-                          id="whatsappNumber" type="tel"
-                          placeholder={t('contact.form.whatsappPlaceholder')}
-                          className={`w-full border rounded-md px-4 py-3 font-somar text-sm focus:outline-none focus:ring-1 transition-colors ${errors.whatsappNumber ? 'border-red-400 focus:border-red-400 focus:ring-red-400/30' : 'border-gray-200 focus:border-primary-cyan focus:ring-primary-cyan/30'}`}
-                          {...register('whatsappNumber', { required: t('contact.validation.whatsappRequired') })}
+                          type="hidden"
+                          {...register('whatsappNumber', {
+                            required: t('contact.validation.whatsappRequired'),
+                            pattern: { value: /^\+[1-9]\d{6,14}$/, message: t('contact.validation.whatsappInvalid') },
+                          })}
                         />
                         {errors.whatsappNumber && <p role="alert" className="font-somar text-xs text-red-500 mt-1">{errors.whatsappNumber.message}</p>}
                       </div>
@@ -778,13 +778,24 @@ export default function Contact() {
 
                       <ThreeDayDateTimePicker
                         dateValue={preferredDate}
-                        onDateChange={(date) => { setValue('preferredDate', date); setValue('preferredSlot', '') }}
+                        onDateChange={(date) => { setValue('preferredDate', date, { shouldValidate: true }); setValue('preferredSlot', '', { shouldValidate: true }) }}
                         slotValue={preferredSlot}
-                        onSlotChange={(iso) => setValue('preferredSlot', iso)}
-                        market={MARKET_TO_BACKEND[watch('market')] || ''}
+                        onSlotChange={(iso) => setValue('preferredSlot', iso, { shouldValidate: true })}
+                        market={derivedMarket}
                       />
-                      <input type="hidden" {...register('preferredDate')} />
-                      <input type="hidden" {...register('preferredSlot')} />
+                      <input
+                        type="hidden"
+                        {...register('preferredDate', { required: t('contact.validation.preferredDateRequired') })}
+                      />
+                      <input
+                        type="hidden"
+                        {...register('preferredSlot', { required: t('contact.validation.preferredSlotRequired') })}
+                      />
+                      {(errors.preferredDate || errors.preferredSlot) && (
+                        <p role="alert" className="font-somar text-xs text-red-500 mt-1">
+                          {errors.preferredSlot?.message || errors.preferredDate?.message}
+                        </p>
+                      )}
 
                       {/* Honeypot — bots fill this; humans never see it. R13.
                           Obscure name + autoComplete="off" + new-password trick to avoid browser autofill. */}

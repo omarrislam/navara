@@ -96,52 +96,53 @@ function formatStartTime(iso, timezone) {
 }
 
 /**
- * Sends a "your call is confirmed" email to the visitor (To) and CCs the admin (notifyEmail).
- * Run AFTER a successful Cal.com booking — if Cal.com's own emails are disabled, this becomes
- * the single source of confirmation.
+ * Sends the pre-meeting reminder. Picks one of two copy variants depending on lead time:
+ *   - default: "Reminder — your call with Navara is in 2 hours"
+ *   - imminent (<= 30 min away): "Heads up — your call is starting soon"
  *
- * @param {object} lead     The persisted Lead row (must have email + name)
- * @param {object} booking  Cal.com booking response — uses .start, .end, .meetingUrl, .uid
- * @param {string} [timezone] IANA timezone for time rendering (defaults to lead's market)
+ * @param {object} args
+ * @param {string} args.to            Visitor email
+ * @param {string} args.name          Visitor full name
+ * @param {Date}   args.start         Meeting start time
+ * @param {string} [args.meetingUrl]  Join link
+ * @param {string} [args.timezone]    IANA tz for pretty rendering
  */
-async function sendBookingConfirmation(lead, booking, timezone) {
-  if (!lead?.email) throw new Error('lead.email required');
-  if (!booking) throw new Error('booking required');
+async function sendBookingReminder({ to, name, start, meetingUrl, timezone }) {
+  if (!to) throw new Error('to email required');
+  if (!start) throw new Error('start required');
 
   const { transport, fromName, fromEmail, notifyEmail } = await getTransport();
-
-  const start = booking.start || booking.startTime || null;
-  const end = booking.end || booking.endTime || null;
-  const meetingUrl = booking.meetingUrl || booking.location || null;
-  const reschedule = booking.rescheduleUid
-    ? `https://cal.com/reschedule/${booking.rescheduleUid}`
-    : (booking.uid ? `https://cal.com/booking/${booking.uid}` : null);
-
   const startPretty = formatStartTime(start, timezone);
+  const minutesAway = Math.round((new Date(start).getTime() - Date.now()) / 60000);
+  const imminent = minutesAway <= 30;
 
-  const lines = [
-    `Hi ${lead.name},`,
+  const subject = imminent
+    ? `Heads up — your call with ${fromName} is starting soon`
+    : `Reminder — your call with ${fromName} is in 2 hours`;
+
+  const body = [
+    `Hi ${name || 'there'},`,
     '',
-    `Thanks for booking a call with ${fromName}. Your discovery call is confirmed:`,
+    imminent
+      ? `Quick reminder — your discovery call with ${fromName} is starting in about ${Math.max(minutesAway, 0)} minutes.`
+      : `Just a friendly reminder that your discovery call with ${fromName} is in about 2 hours.`,
     '',
     startPretty ? `📅  ${startPretty}` : null,
-    end && start ? `⏱   ${Math.round((new Date(end) - new Date(start)) / 60000)} minutes` : null,
-    meetingUrl ? `🔗  ${meetingUrl}` : null,
+    meetingUrl ? `🔗  Join: ${meetingUrl}` : null,
     '',
-    reschedule ? `Need to reschedule? ${reschedule}` : null,
+    `If anything has come up and you need to reschedule, just reply to this email — we'll sort it out.`,
     '',
-    `If anything comes up before then, just reply to this email — we'll be in touch.`,
+    `Looking forward to speaking with you.`,
     '',
     `— ${fromName}`,
   ].filter(Boolean).join('\n');
 
   await transport.sendMail({
     from: `"${fromName}" <${fromEmail}>`,
-    to: lead.email,
-    cc: notifyEmail || undefined,
+    to,
     replyTo: notifyEmail || fromEmail,
-    subject: `Your call with ${fromName} is confirmed${startPretty ? ` — ${startPretty.split(',')[0]}, ${startPretty.split(',')[1]?.trim() || ''}` : ''}`,
-    text: lines,
+    subject,
+    text: body,
   });
 }
 
@@ -149,6 +150,6 @@ module.exports = {
   getTransport,
   sendLeadNotification,
   sendTestEmail,
-  sendBookingConfirmation,
+  sendBookingReminder,
   formatLeadBody,
 };

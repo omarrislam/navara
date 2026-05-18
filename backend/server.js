@@ -34,6 +34,11 @@ async function start() {
     app.listen(PORT, () => {
       logger.info(`Listening on http://localhost:${PORT}`);
     });
+
+    // Start the booking reminder scheduler — polls the booking_reminders table once
+    // a minute and sends any due reminders. Idempotent at the row level.
+    const { startReminderScheduler } = require('./src/services/reminders');
+    startReminderScheduler();
   } catch (err) {
     logger.error({ err }, 'Failed to start server');
     process.exit(1);

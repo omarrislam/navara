@@ -3,8 +3,9 @@ const validator = require('validator');
 const rateLimit = require('express-rate-limit');
 
 const { requireAuth } = require('../middleware/auth');
-const { sendLeadNotification, sendBookingConfirmation } = require('../services/email');
+const { sendLeadNotification } = require('../services/email');
 const { createBooking } = require('../services/calcom');
+const { enqueueReminder } = require('../services/reminders');
 const logger = require('../config/logger');
 
 const router = express.Router();
@@ -21,10 +22,14 @@ const VALID_MARKETS = ['Egypt', 'KSA', 'Other'];
 const VALID_STATUSES = ['new', 'reviewed', 'contacted', 'closed'];
 
 function sanitiseLeadInput(body = {}) {
+  // `market` is no longer collected on the form — derive a default so the
+  // ENUM column stays satisfied. Backend still accepts an explicit value if the
+  // frontend chooses to send one (e.g. from geo detection).
+  const incomingMarket = typeof body.market === 'string' ? body.market.trim() : '';
   return {
     name: typeof body.name === 'string' ? body.name.trim() : '',
     company: typeof body.company === 'string' ? body.company.trim() : '',
-    market: typeof body.market === 'string' ? body.market : '',
+    market: VALID_MARKETS.includes(incomingMarket) ? incomingMarket : 'Other',
     industry: typeof body.industry === 'string' ? body.industry.trim() : '',
     goal: typeof body.goal === 'string' ? body.goal.trim() : null,
     services: Array.isArray(body.services) ? body.services.filter((s) => typeof s === 'string') : null,
@@ -61,11 +66,8 @@ router.post('/', submitLimiter, async (req, res, next) => {
 
     const data = sanitiseLeadInput(req.body);
 
-    if (!data.name || !data.company || !data.industry || !data.market || !data.email) {
+    if (!data.name || !data.company || !data.industry || !data.email) {
       return res.status(400).json({ error: 'Missing required fields' });
-    }
-    if (!VALID_MARKETS.includes(data.market)) {
-      return res.status(400).json({ error: 'Invalid market' });
     }
     if (!validator.isEmail(data.email)) {
       return res.status(400).json({ error: 'Invalid email' });
@@ -104,16 +106,23 @@ router.post('/', submitLimiter, async (req, res, next) => {
             status: 'confirmed',
           };
 
-          // Send our own confirmation email from configured SMTP, in addition to or instead of Cal.com's.
-          // Gated by env flag:
-          //   EMAIL_BOOKING_CONFIRMATIONS=true   → our SMTP sends confirmation to visitor (cc admin)
-          //   EMAIL_BOOKING_CONFIRMATIONS unset  → only Cal.com emails (default)
-          if (process.env.EMAIL_BOOKING_CONFIRMATIONS === 'true') {
-            try {
-              await sendBookingConfirmation(lead, result.booking, timezone);
-            } catch (err) {
-              logger.warn({ err: err.message, lead: { id: lead.id } }, 'booking confirmation email failed');
+          // Schedule the 2-hour pre-meeting email from our SMTP. Cal.com's own emails
+          // (booking confirmation + calendar invite) still go out immediately, unchanged.
+          try {
+            const bookingPayload = result.booking || {};
+            const uid = bookingPayload.uid || bookingPayload.id || null;
+            if (uid) {
+              await enqueueReminder({
+                bookingUid: String(uid),
+                attendeeEmail: data.email,
+                attendeeName: data.name,
+                meetingStart: bookingPayload.start || bookingPayload.startTime || preferredDateTime,
+                meetingUrl: bookingPayload.meetingUrl || bookingPayload.location || null,
+                timezone,
+              });
             }
+          } catch (err) {
+            logger.warn({ err: err.message, lead: { id: lead.id } }, 'failed to enqueue reminder');
           }
         } else if (!result.skipped) {
           booking = { status: 'failed', error: result.error };

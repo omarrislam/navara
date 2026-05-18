@@ -496,15 +496,7 @@
       "fullNamePlaceholder": "اسمك الكامل",
       "businessName": "الشركة / المؤسسة",
       "businessNamePlaceholder": "اسم شركتك أو مؤسستك",
-      "market": "السوق",
-      "marketPlaceholder": "اختر سوقك",
-      "marketOptions": {
-        "egypt": "مصر",
-        "ksa": "المملكة العربية السعودية",
-        "both": "كلاهما",
-        "other": "أخرى"
-      },
-      "industry": "القطاع (اختياري)",
+      "industry": "القطاع",
       "industryPlaceholder": "اختر قطاعك",
       "industryOptions": {
         "healthcare": "الرعاية الصحية",
@@ -516,7 +508,7 @@
         "multiBranch": "متعدد الفروع",
         "other": "أخرى"
       },
-      "primaryGoal": "الهدف الرئيسي (اختياري)",
+      "primaryGoal": "الهدف الرئيسي",
       "primaryGoalPlaceholder": "ما أولويتك الرئيسية؟",
       "primaryGoalOptions": {
         "presence": "بناء حضور رقمي قوي يجعلني مرجعاً في سوقي",
@@ -530,7 +522,7 @@
         "demandGeneration": "توليد الطلب",
         "growthPartner360": "شريك النمو 360"
       },
-      "budgetRange": "نطاق الميزانية الشهرية (اختياري)",
+      "budgetRange": "نطاق الميزانية الشهرية",
       "budgetPlaceholder": "اختر نطاقاً",
       "budgetOptions": {
         "under1k": "أقل من $1,000",
@@ -540,8 +532,8 @@
         "preferNot": "أفضل عدم الإفصاح"
       },
       "whatsapp": "رقم واتساب",
-      "whatsappPlaceholder": "+966 5X XXX XXXX",
-      "email": "البريد الإلكتروني (اختياري)",
+      "whatsappPlaceholder": "1012345678",
+      "email": "البريد الإلكتروني",
       "emailPlaceholder": "بريدك@الإلكتروني.com",
       "preferredDate": "اختار يوم المكالمة",
       "today": "النهارده",
@@ -555,9 +547,14 @@
     "validation": {
       "fullNameRequired": "الاسم الكامل مطلوب",
       "businessNameRequired": "اسم الشركة مطلوب",
-      "marketRequired": "يرجى اختيار سوقك",
+      "industryRequired": "يرجى اختيار القطاع",
+      "primaryGoalRequired": "يرجى اختيار الهدف الرئيسي",
+      "budgetRequired": "يرجى اختيار نطاق الميزانية",
       "whatsappRequired": "رقم واتساب مطلوب",
-      "emailInvalid": "يرجى إدخال بريد إلكتروني صحيح"
+      "whatsappInvalid": "يرجى إدخال رقم هاتف صحيح",
+      "emailInvalid": "يرجى إدخال بريد إلكتروني صحيح",
+      "preferredDateRequired": "يرجى اختيار التاريخ",
+      "preferredSlotRequired": "يرجى اختيار وقت المكالمة"
     }
   },
 
